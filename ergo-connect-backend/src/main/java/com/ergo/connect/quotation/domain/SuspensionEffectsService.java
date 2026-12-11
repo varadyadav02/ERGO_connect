@@ -3,6 +3,7 @@ package com.ergo.connect.quotation.domain;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -98,16 +99,15 @@ class SuspensionEffectsService implements SuspensionEffects {
 		int cancelled = 0;
 		int endedApproved = 0;
 		int withdrawn = 0;
-		for (long rfqId : rfqs.unfinishedRfqsOf(customerId)) {
-			if (apply) {
-				quoteService.lockRfq(rfqId); // before reading its parts: a customer answering or ERGO selecting at this moment waits
-			}
-			List<Invitation> all = invitations.findByRfqIdOrderById(rfqId);
+		List<Long> ids = rfqs.unfinishedRfqsOf(customerId);
+		Parts parts = read(ids, apply);
+		for (long rfqId : ids) {
+			List<Invitation> all = parts.of(rfqId);
 			boolean approved = all.stream().anyMatch(i -> i.status == QuoteStatus.CUSTOMER_APPROVED);
 			if (apply && !rfqs.endForSuspension(rfqId, approved)) {
 				continue; // it finished in the meantime
 			}
-			boolean quotationWithdrawn = withdrawOpenQuotation(rfqId, all, null, apply);
+			boolean quotationWithdrawn = withdrawOpenQuotation(parts.openQuotation(rfqId), all, null, apply);
 			if (approved) {
 				endedApproved++;
 				if (apply) { // its undecided parts close (D6), as when the customer decides a part
@@ -136,22 +136,21 @@ class SuspensionEffectsService implements SuspensionEffects {
 		String supplierName = directory.company(supplierId).map(Directory.CompanyRef::name).orElse("The supplier");
 		int withdrawn = 0;
 		int takenBack = 0;
-		for (long rfqId : invitations.rfqIdsOf(supplierId, QuoteStatus.UNDECIDED)) {
-			if (apply) {
-				quoteService.lockRfq(rfqId);
-			}
+		List<Long> ids = invitations.rfqIdsOf(supplierId, QuoteStatus.UNDECIDED);
+		Parts parts = read(ids, apply);
+		for (long rfqId : ids) {
 			RfqRef rfq = rfqs.forErgo(rfqId);
 			if (!rfq.quotingOpen()) {
 				continue; // a finished RFQ keeps its record as it is
 			}
-			List<Invitation> all = invitations.findByRfqIdOrderById(rfqId);
+			List<Invitation> all = parts.of(rfqId);
 			List<Invitation> its = all.stream()
 				.filter(i -> i.supplierCompanyId == supplierId && QuoteStatus.UNDECIDED.contains(i.status))
 				.toList();
 			if (its.isEmpty()) {
 				continue;
 			}
-			boolean quotationWithdrawn = withdrawOpenQuotation(rfqId, all,
+			boolean quotationWithdrawn = withdrawOpenQuotation(parts.openQuotation(rfqId), all,
 					its.stream().map(i -> i.id).collect(Collectors.toSet()), apply);
 			withdrawn += quotationWithdrawn ? 1 : 0;
 			takenBack += its.size();
@@ -176,15 +175,39 @@ class SuspensionEffectsService implements SuspensionEffects {
 		return new Impact(0, 0, withdrawn, takenBack);
 	}
 
+	/** The RFQs' parts and the quotation each has waiting for the customer (the newest open one). */
+	private record Parts(Map<Long, List<Invitation>> invitations, Map<Long, CustomerQuote> open) {
+
+		List<Invitation> of(long rfqId) {
+			return invitations.getOrDefault(rfqId, List.of());
+		}
+
+		CustomerQuote openQuotation(long rfqId) {
+			return open.get(rfqId);
+		}
+	}
+
+	/** One query each for all the RFQs (DT-020: one batch per RFQ took 8.5 s at 2,513 RFQs). When applying, every RFQ is
+	 * locked first, in the order {@code ids} come in (ascending, as every suspension locks them): a customer answering or
+	 * ERGO selecting at this moment waits, and nothing is read before its lock. */
+	private Parts read(List<Long> ids, boolean apply) {
+		if (ids.isEmpty()) {
+			return new Parts(Map.of(), Map.of());
+		}
+		if (apply) {
+			ids.forEach(quoteService::lockRfq);
+		}
+		return new Parts(invitations.findByRfqIdIn(ids).stream().collect(Collectors.groupingBy(i -> i.rfqId)),
+				customerQuotes.findByRfqIdIn(ids).stream()
+					.filter(q -> ResponseStatus.OPEN.contains(q.responseStatus))
+					.collect(Collectors.toMap(q -> q.rfqId, q -> q, (a, b) -> a.id > b.id ? a : b)));
+	}
+
 	/**
 	 * The quotation still waiting for the customer's answer on this RFQ is withdrawn, its parts back to the selected
 	 * quote ({@link ResponseStatus#partStatus}); with {@code onlyIfCarrying}, only when one of those quotes is in it.
 	 */
-	private boolean withdrawOpenQuotation(long rfqId, List<Invitation> all, Set<Long> onlyIfCarrying, boolean apply) {
-		CustomerQuote open = customerQuotes.findByRfqIdOrderByIdDesc(rfqId).stream()
-			.filter(q -> ResponseStatus.OPEN.contains(q.responseStatus))
-			.findFirst()
-			.orElse(null);
+	private boolean withdrawOpenQuotation(CustomerQuote open, List<Invitation> all, Set<Long> onlyIfCarrying, boolean apply) {
 		if (open == null) {
 			return false;
 		}

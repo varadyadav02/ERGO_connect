@@ -95,10 +95,10 @@ class DashboardTests {
 		seller = users.login(supplier, "SUPPLIER_RFQ");
 	}
 
-	private long createRfq(Login buyer, String partNumber) throws Exception {
+	private long createRfq(Login buyer, String... partNumbers) throws Exception {
 		return JsonPath
 			.<Number>read(mvc
-				.perform(json(post("/api/rfqs"), com.ergo.connect.TestRfq.form(inr, partNumber), buyer))
+				.perform(json(post("/api/rfqs"), com.ergo.connect.TestRfq.form(inr, partNumbers), buyer))
 				.andExpect(status().isCreated())
 				.andReturn()
 				.getResponse()
@@ -198,6 +198,25 @@ class DashboardTests {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.rfqItems", hasSize(1)))
 			.andExpect(jsonPath("$.rfqItems[0].id").value(rfqB));
+	}
+
+	/** DT-021: the rows are read as plain columns now; each keeps its parts in line order, and a cancelled RFQ leaves both
+	 * the RFQ and the part sections. */
+	@Test
+	void rfqRowsKeepTheirPartsInOrderAndACancelledRfqLeavesTheDashboard() throws Exception {
+		long open = createRfq(buyerA, "PN-ORD-1", "PN-ORD-2", "PN-ORD-3");
+		long cancelled = createRfq(buyerA, "PN-GONE");
+		mvc.perform(json(post("/api/rfqs/{id}/cancel", cancelled), "{\"comment\": \"Typed twice\"}", buyerA))
+			.andExpect(status().isOk());
+
+		for (Login who : java.util.List.of(buyerA, ergoRfq)) {
+			mvc.perform(get("/api/dashboard").header(HttpHeaders.AUTHORIZATION, who.bearer()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.rfqItems[?(@.id == %d)].parts[*]".formatted(open))
+					.value(org.hamcrest.Matchers.contains("PN-ORD-1", "PN-ORD-2", "PN-ORD-3")))
+				.andExpect(jsonPath("$.rfqItems[?(@.id == %d)]".formatted(cancelled), empty()))
+				.andExpect(jsonPath("$.partItems[?(@.rfqId == %d)]".formatted(cancelled), empty()));
+		}
 	}
 
 	/** Security review H1 (ARCHITECTURE.md §8, 2026-10-05 Phase 7c): a customer must see {@code RfqStatus.forCustomer()},

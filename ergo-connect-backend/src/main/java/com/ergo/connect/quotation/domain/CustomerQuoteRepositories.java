@@ -17,6 +17,8 @@ interface CustomerQuoteRepository extends Repository<CustomerQuote, Long> {
 
 	List<CustomerQuote> findByRfqIdOrderByIdDesc(Long rfqId);
 
+	List<CustomerQuote> findByRfqIdIn(Collection<Long> rfqIds);
+
 	List<CustomerQuote> findByRfqIdAndCustomerCompanyIdOrderByIdDesc(Long rfqId, Long customerCompanyId);
 
 	long countByRfqId(Long rfqId);

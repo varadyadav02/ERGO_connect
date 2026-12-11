@@ -374,21 +374,19 @@ class RfqApiService implements RfqApi {
 		if (me.companyType() != CompanyType.CUSTOMER || !ModuleSwitch.readable(Module.RFQ)) {
 			return List.of();
 		}
-		List<Rfq> own = rfqs.findByCustomerCompanyIdOrderByIdDesc(me.companyId()).stream()
-			.filter(r -> r.status != CANCELLED && r.status != CLOSED)
-			.toList();
-		if (own.isEmpty()) {
-			return List.of();
-		}
-		Map<Long, Rfq> byId = own.stream().collect(Collectors.toMap(r -> r.id, Function.identity()));
-		return items.findByRfqIdInOrderByRfqIdAscLineNoAsc(byId.keySet()).stream()
-			.map(i -> new CustomerPart(i.rfqId, byId.get(i.rfqId).number, i.id, i.partNumber))
-			.toList();
+		// four columns in one query, not every RFQ and part as an entity (DT-021)
+		return jdbc.query("""
+				SELECT r.rfq_id, r.rfq_number, i.rfq_item_id, i.part_number FROM rfqs r JOIN rfq_items i ON i.rfq_id = r.rfq_id
+				WHERE r.customer_company_id = ? AND r.status <> ALL (?) ORDER BY r.rfq_id, i.line_no""",
+				(rs, n) -> new CustomerPart(rs.getLong(1), rs.getString(2), rs.getLong(3), rs.getString(4)),
+				me.companyId(), new String[] { CANCELLED.name(), CLOSED.name() });
 	}
 
 	/** CUSTOMER_APPROVED is excluded: an approved RFQ has nothing left to do in RFQ. */
 	private static final Set<RfqStatus> DASHBOARD_EXCLUDED = EnumSet.of(CLOSED, CANCELLED, CUSTOMER_DECLINED,
 			CUSTOMER_APPROVED);
+
+	private static final String[] DASHBOARD_EXCLUDED_NAMES = DASHBOARD_EXCLUDED.stream().map(Enum::name).toArray(String[]::new);
 
 	@Override
 	@Transactional(readOnly = true)
@@ -397,30 +395,45 @@ class RfqApiService implements RfqApi {
 			return List.of();
 		}
 		CurrentUser me = CurrentUser.get();
-		List<Rfq> visible = switch (me.role()) {
-			case ERGO_ADMIN, ERGO_MANAGEMENT, ERGO_RFQ -> rfqs.findAllByOrderByIdDesc();
-			case ERGO_KAM -> {
-				Set<Long> accounts = directory.accountsOf(me.userId());
-				yield accounts.isEmpty() ? List.of() : rfqs.findByCustomerCompanyIdInOrderByIdDesc(accounts);
-			}
-			case CUSTOMER_RFQ, CUSTOMER_KAM, CUSTOMER_MANAGEMENT, CUSTOMER_NPD, CUSTOMER_QUALITY ->
-				rfqs.findByCustomerCompanyIdOrderByIdDesc(me.companyId());
-			default -> List.of(); // suppliers (no invitation data here) and ERGO_NPD (dashboard-relevant RFQs are
+		Long[] scope = switch (me.role()) { // null = every customer
+			case ERGO_ADMIN, ERGO_MANAGEMENT, ERGO_RFQ -> null;
+			case ERGO_KAM -> directory.accountsOf(me.userId()).toArray(Long[]::new);
+			case CUSTOMER_RFQ, CUSTOMER_KAM, CUSTOMER_MANAGEMENT, CUSTOMER_NPD, CUSTOMER_QUALITY -> new Long[] { me.companyId() };
+			default -> new Long[0]; // suppliers (no invitation data here) and ERGO_NPD (dashboard-relevant RFQs are
 									// CUSTOMER_APPROVED only, which DASHBOARD_EXCLUDED drops anyway)
 		};
+		if (scope != null && scope.length == 0) {
+			return List.of();
+		}
+		// Every open RFQ in scope is read (the KPI counts need them), but only the columns the row shows, in SQL rather
+		// than as entities: at 5,000 RFQs the entities made the dashboard the slowest call under load (DT-021).
+		String where = " WHERE r.status <> ALL (?)" + (scope == null ? "" : " AND r.customer_company_id = ANY (?)");
+		Object[] args = scope == null ? new Object[] { DASHBOARD_EXCLUDED_NAMES }
+				: new Object[] { DASHBOARD_EXCLUDED_NAMES, scope };
+		record Open(long id, String number, long customerId, RfqStatus status, LocalDate targetQuoteDate, String priority) {
+		}
+		List<Open> open = jdbc.query("SELECT r.rfq_id, r.rfq_number, r.customer_company_id, r.status, r.target_quote_date,"
+				+ " r.priority FROM rfqs r" + where + " ORDER BY r.rfq_id DESC",
+				(rs, n) -> new Open(rs.getLong(1), rs.getString(2), rs.getLong(3), RfqStatus.valueOf(rs.getString(4)),
+						rs.getObject(5, LocalDate.class), rs.getString(6)),
+				args);
+		Map<Long, List<String>> parts = new java.util.HashMap<>();
+		jdbc.query("SELECT i.rfq_id, i.part_number FROM rfq_items i JOIN rfqs r ON r.rfq_id = i.rfq_id" + where
+				+ " ORDER BY i.rfq_id, i.line_no",
+				(org.springframework.jdbc.core.RowCallbackHandler) rs -> parts
+					.computeIfAbsent(rs.getLong(1), k -> new java.util.ArrayList<>())
+					.add(rs.getString(2)),
+				args);
 		boolean ergo = me.companyType() == CompanyType.ERGO;
-		List<Rfq> open = visible.stream().filter(r -> !DASHBOARD_EXCLUDED.contains(r.status)).toList();
-		Map<Long, CompanyRef> customers = ergo ? directory.companies(ids(open, r -> r.customerCompanyId)) : Map.of();
-		Map<Long, List<String>> parts = open.isEmpty() ? Map.of()
-				: items.findByRfqIdInOrderByRfqIdAscLineNoAsc(open.stream().map(r -> r.id).toList()).stream()
-					.collect(Collectors.groupingBy(i -> i.rfqId,
-							Collectors.mapping(i -> i.partNumber, Collectors.toList())));
+		Map<Long, CompanyRef> customers = ergo
+				? directory.companies(open.stream().map(Open::customerId).collect(Collectors.toSet()))
+				: Map.of();
 		LocalDate today = LocalDate.now();
 		return open.stream()
-			.map(r -> new RfqDashboardItem(r.id, r.number, ergo ? companyName(customers, r.customerCompanyId) : null,
-					ergo ? r.status.name() : r.status.forCustomer().name(), ergo ? awaiting(r.status) : null,
-					r.targetQuoteDate, r.targetQuoteDate != null && r.targetQuoteDate.isBefore(today),
-					r.priority.name(), parts.getOrDefault(r.id, List.of())))
+			.map(r -> new RfqDashboardItem(r.id(), r.number(), ergo ? companyName(customers, r.customerId()) : null,
+					ergo ? r.status().name() : r.status().forCustomer().name(), ergo ? awaiting(r.status()) : null,
+					r.targetQuoteDate(), r.targetQuoteDate() != null && r.targetQuoteDate().isBefore(today),
+					r.priority(), parts.getOrDefault(r.id(), List.of())))
 			.toList();
 	}
 
@@ -439,10 +452,6 @@ class RfqApiService implements RfqApi {
 	private static String companyName(Map<Long, CompanyRef> names, Long id) {
 		CompanyRef ref = id == null ? null : names.get(id);
 		return ref == null ? null : ref.name();
-	}
-
-	private static Set<Long> ids(Collection<Rfq> rfqs, Function<Rfq, Long> field) {
-		return rfqs.stream().map(field).filter(Objects::nonNull).collect(Collectors.toSet());
 	}
 
 	private static String name(Map<Long, Named> names, Long id) {

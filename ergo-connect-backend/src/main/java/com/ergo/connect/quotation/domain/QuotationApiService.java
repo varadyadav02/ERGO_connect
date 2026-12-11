@@ -20,7 +20,7 @@ import com.ergo.connect.masterdata.api.Directory;
 import com.ergo.connect.masterdata.api.Directory.CompanyRef;
 import com.ergo.connect.quotation.api.QuotationApi;
 import com.ergo.connect.rfq.api.RfqApi;
-import com.ergo.connect.rfq.api.RfqApi.SupplierRfqItem;
+import com.ergo.connect.rfq.api.RfqApi.SupplierItemRef;
 
 @Service
 @Transactional
@@ -152,9 +152,9 @@ class QuotationApiService implements QuotationApi {
 			default -> invitations.findByStatusIn(Set.of(QuoteStatus.values())); // narrowed by RFQ scope below
 		};
 		mine = mine.stream().filter(i -> i.status != QuoteStatus.RECALLED).toList();
-		Map<Long, SupplierRfqItem> parts = rfqs.forSupplierItems(mine.stream().map(i -> i.rfqItemId).toList());
+		Map<Long, SupplierItemRef> parts = rfqs.supplierItemRefs(mine.stream().map(i -> i.rfqItemId).toList());
 		Map<Long, Boolean> scope = new java.util.HashMap<>();
-		Map<Long, String> numbers = new java.util.HashMap<>(); // ERGO sees the real RFQ number; SupplierRfqItem carries the supplier's
+		Map<Long, String> numbers = new java.util.HashMap<>(); // ERGO sees the real RFQ number; SupplierItemRef carries the supplier's
 		Map<Long, CompanyRef> suppliers = me.companyType() == CompanyType.ERGO
 				? directory.companies(mine.stream().map(i -> i.supplierCompanyId).collect(Collectors.toSet()))
 				: Map.of();
@@ -163,7 +163,7 @@ class QuotationApiService implements QuotationApi {
 			.filter(i -> me.companyType() == CompanyType.SUPPLIER
 					|| scope.computeIfAbsent(i.rfqId, rfqs::visibleToCaller))
 			.map(i -> {
-				SupplierRfqItem p = parts.get(i.rfqItemId);
+				SupplierItemRef p = parts.get(i.rfqItemId);
 				return switch (me.companyType()) {
 					case SUPPLIER -> new PartStatusItem(i.rfqId, p.rfqNumber(), i.rfqItemId, p.partNumber(),
 							i.status.forSupplier().name(), null);
