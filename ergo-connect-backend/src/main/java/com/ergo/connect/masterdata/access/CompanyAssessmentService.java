@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.ergo.connect.common.validation.Blank;
 import com.ergo.connect.common.exception.ApiException;
 import com.ergo.connect.common.security.CompanyType;
 import com.ergo.connect.common.security.CurrentUser;
@@ -84,7 +85,7 @@ public class CompanyAssessmentService {
 		a.findings = request.findings().trim();
 		if (a.kind == AssessmentKind.SUPPLIER_AUDIT) {
 			if (request.auditType() == null || request.recommendation() == null || request.auditor() == null
-					|| request.auditor().isBlank()) {
+					|| Blank.is(request.auditor())) {
 				throw ApiException.unprocessable("A supplier audit needs the audit type, the auditor and a recommendation");
 			}
 			if (!hasFile) {

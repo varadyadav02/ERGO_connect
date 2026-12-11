@@ -32,7 +32,7 @@ public final class UserDtos {
 
 	public record CreateUserRequest(@NotNull Long companyId, @NotBlank @Size(max = 100) String firstName,
 			@NotBlank @Size(max = 100) String lastName, @NotBlank @Email @Size(max = 254) String email,
-			@Size(max = 30) String mobile, @NotEmpty Set<@NotNull Role> roles, Role defaultRole) {
+			@Size(max = 30) String mobile, @NotEmpty @Size(max = 20) Set<@NotNull Role> roles, Role defaultRole) {
 	}
 
 	public record UpdateUserRequest(@NotBlank @Size(max = 100) String firstName,
@@ -40,7 +40,7 @@ public final class UserDtos {
 			@Size(max = 30) String mobile) {
 	}
 
-	public record RolesRequest(@NotEmpty Set<@NotNull Role> roles, Role defaultRole) {
+	public record RolesRequest(@NotEmpty @Size(max = 20) Set<@NotNull Role> roles, Role defaultRole) {
 	}
 
 	/** Why an account is deleted; stored in the audit trail with the deletion. */
@@ -55,7 +55,7 @@ public final class UserDtos {
 	}
 
 	/** An ERGO Key Account Manager's customer accounts. Replaces the current list. */
-	public record AccountsRequest(@NotNull Set<@NotNull Long> customerIds) {
+	public record AccountsRequest(@NotNull @Size(max = 500) Set<@NotNull Long> customerIds) {
 	}
 
 	/** The temporary password is shown to the ERGO Admin once and never stored in plain text. */

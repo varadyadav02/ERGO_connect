@@ -1,5 +1,5 @@
 import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material'
-import { formatDateTime } from '@/utils/date'
+import { formatDate, formatDateTime } from '@/utils/date'
 
 export interface AuditRow {
   at: string
@@ -12,8 +12,12 @@ export interface AuditRow {
   reason: string | null
 }
 
+// values are stored as text: a date or a timestamp reads dd/mm/yyyy like every other date on screen
+const shown = (value: string | null) =>
+  value == null ? '—' : /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatDate(value) : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) ? formatDateTime(value) : value
+
 const describe = (row: AuditRow) =>
-  row.field ? `${row.field}: ${row.oldValue ?? '—'} → ${row.newValue ?? '—'}` : row.newValue ?? row.oldValue ?? ''
+  row.field ? `${row.field}: ${shown(row.oldValue)} → ${shown(row.newValue)}` : shown(row.newValue ?? row.oldValue ?? null).replace(/^—$/, '')
 
 /** SRS §15.5 audit trail tab: date-time, user, role, action, change, reason. */
 export function AuditTrail({ rows }: { rows: AuditRow[] }) {

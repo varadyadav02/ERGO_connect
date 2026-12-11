@@ -22,7 +22,7 @@ import com.ergo.connect.TestUsers.Login;
  * their own KAM, a KAM with no account, one supplier with its NPD / Quality / OFP teams, ERGO NPD / OFP / Quality.
  * Customer A is {@code customer}, B is {@code customerB}, the supplier is {@code supplierX} (see AdversarialSupport).
  */
-abstract class ProductionPoSupport extends AdversarialSupport {
+public abstract class ProductionPoSupport extends AdversarialSupport {
 
 	private static final AtomicInteger PART = new AtomicInteger();
 

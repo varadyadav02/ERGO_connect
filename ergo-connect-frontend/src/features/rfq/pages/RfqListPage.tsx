@@ -70,7 +70,7 @@ export function RfqListPage() {
           </Button>
         )}
       </Stack>
-      <Stack direction="row" spacing={2}>
+      <Stack direction="row" spacing={2} sx={{ alignItems: 'center', flexWrap: 'wrap' }} useFlexGap>
         <TextField
           size="small"
           label={isErgo ? 'Search RFQ no., title, part or customer' : 'Search RFQ no., title or part'}

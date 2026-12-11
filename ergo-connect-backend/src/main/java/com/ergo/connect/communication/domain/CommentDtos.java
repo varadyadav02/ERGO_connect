@@ -27,7 +27,7 @@ public final class CommentDtos {
 
 	/** {@code commentType} is optional: an external caller always posts to its own side, an ERGO caller defaults to
 	 * INTERNAL (the narrowest audience). A reply always takes its parent's type. */
-	public record CommentForm(@NotBlank String linkedModule, @NotNull Long linkedRecordId, CommentType commentType,
+	public record CommentForm(@NotBlank @Size(max = 50) String linkedModule, @NotNull Long linkedRecordId, CommentType commentType,
 			@NotInvisiblyBlank @Size(max = 4000) String text, Long parentCommentId, boolean query,
 			@Size(max = 20) List<Long> mentionedUserIds) {
 	}

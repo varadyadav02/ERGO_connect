@@ -322,7 +322,8 @@ export function SupplierPerformanceSection({ title = 'Supplier performance', row
     {
       header: 'On-time %',
       align: 'right',
-      render: (r) => (r.dispatchedOrderCount > 0 ? `${Math.round((r.onTimeDispatchedCount / r.dispatchedOrderCount) * 100)}%` : '—'),
+      // of the orders that had a committed dispatch date; without one an order is neither on time nor late (DT-017)
+      render: (r) => (r.datedDispatchCount > 0 ? `${Math.round((r.onTimeDispatchedCount / r.datedDispatchCount) * 100)}%` : '—'),
     },
   ]
   return (

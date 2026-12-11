@@ -489,9 +489,10 @@ class ShadowLoginTests {
 
 		mvc.perform(json(post("/api/auth/switch-role"), "{\"role\": \"ERGO_RFQ\"}", adminToken)).andExpect(status().isOk());
 		assertThat(statusOf(shadow, "/api/auth/access")).isEqualTo(401); // the admin is no longer acting as Super Admin
-		// the access token from before the switch still says ERGO_ADMIN, but the session no longer does
+		// the access token from before the switch still says ERGO_ADMIN, but the session no longer does: the token itself
+		// is refused now (it used to reach the service and get 403 there; security review of DT-001)
 		mvc.perform(json(post("/api/users/{id}/login-as", target.id), "{\"reason\": \"" + REASON + "\"}", adminToken))
-			.andExpect(status().isForbidden());
+			.andExpect(status().isUnauthorized());
 	}
 
 	@Test

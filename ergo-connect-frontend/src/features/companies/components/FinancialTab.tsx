@@ -22,6 +22,7 @@ import {
 import { useState, type FormEvent } from 'react'
 import { Facts } from '@/components/ui/Facts'
 import { useConfirm } from '@/components/ui/useConfirm'
+import { formatDate } from '@/utils/date'
 import { saveObjectUrl } from '@/utils/download'
 import { problemMessage } from '@/utils/problem'
 import type { Company } from '../companiesApi'
@@ -74,7 +75,7 @@ export function FinancialTab({ company }: { company: Company }) {
                   d.insured == null
                     ? '—'
                     : d.insured
-                      ? `Yes: ${d.insurer ?? '—'}, cover ${money(d.insuranceCover, d.insuranceCurrencyId)}, valid until ${d.insuranceValidUntil ?? '—'}`
+                      ? `Yes: ${d.insurer ?? '—'}, cover ${money(d.insuranceCover, d.insuranceCurrencyId)}, valid until ${formatDate(d.insuranceValidUntil)}`
                       : 'No',
                 ],
               ] as [string, string][])),

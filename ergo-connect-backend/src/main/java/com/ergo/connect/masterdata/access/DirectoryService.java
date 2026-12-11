@@ -111,6 +111,7 @@ class DirectoryService implements Directory {
 		if (c.rfqPrefix != null) {
 			return c.rfqPrefix;
 		}
+		companies.lockRfqPrefixChoice(); // the lookups below then see a prefix another company just took
 		StringBuilder initials = new StringBuilder();
 		for (String word : c.name.split("[^\\p{L}\\p{N}]+")) {
 			String letter = word.isEmpty() ? "" : word.substring(0, 1).toUpperCase().replaceAll("[^A-Z0-9]", "");

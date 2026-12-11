@@ -17,7 +17,9 @@ RUN wget -q -O /applicationinsights-agent.jar       "https://repo1.maven.org/mav
 
 FROM eclipse-temurin:21-jre-alpine
 # Pull Alpine's patched packages: the base image lags them and the Trivy image gate fails on fixable HIGH/CRITICAL OS CVEs.
-RUN apk upgrade --no-cache && addgroup -S ergo && adduser -S ergo -G ergo
+# APK_REFRESH changes on every CI run: without it the gha layer cache serves an old upgrade result (DT-019).
+ARG APK_REFRESH=manual
+RUN : "$APK_REFRESH" && apk upgrade --no-cache && addgroup -S ergo && adduser -S ergo -G ergo
 WORKDIR /app
 COPY --from=build /build/target/ergo-connect-backend-*.jar app.jar
 COPY --from=agent /applicationinsights-agent.jar applicationinsights-agent.jar

@@ -115,7 +115,7 @@ class DocumentController {
 
 	@PostMapping("/{id}/unlock")
 	@PreAuthorize(ADMIN_ONLY)
-	DocumentDetail unlock(@PathVariable long id, @RequestBody(required = false) ReasonForm body) {
+	DocumentDetail unlock(@PathVariable long id, @Valid @RequestBody(required = false) ReasonForm body) {
 		return documents.unlock(id, body);
 	}
 

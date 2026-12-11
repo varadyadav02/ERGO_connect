@@ -21,7 +21,8 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
@@ -97,8 +98,9 @@ class SecurityConfig {
 	@Bean
 	JwtDecoder jwtDecoder(SecurityProperties props, OAuth2TokenValidator<Jwt> sessionStillValid) {
 		NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(props.jwtKey()).macAlgorithm(MacAlgorithm.HS256).build();
-		decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefaultWithIssuer(AccessTokens.ISSUER),
-				sessionStillValid));
+		// No clock skew: Spring's default of 60 s made a 15-minute token last 16 (this server issues and checks it).
+		decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(new JwtTimestampValidator(java.time.Duration.ZERO),
+				new JwtIssuerValidator(AccessTokens.ISSUER), sessionStillValid));
 		return decoder;
 	}
 

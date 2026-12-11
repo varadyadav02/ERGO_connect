@@ -26,6 +26,16 @@ public class Notifier {
 				CurrentUser.find().map(CurrentUser::userId).orElse(null), to, null));
 	}
 
+	/**
+	 * Like {@link #send}, for one event told in several messages to different groups: a person named by more than one of
+	 * them (a user with two roles) hears it once, from the first message sent with the same {@code dedupeKey}.
+	 */
+	public void sendOnce(NotificationKind kind, String linkedModule, long linkedRecordId, String label, String detail,
+			Recipients to, String dedupeKey) {
+		publisher.publishEvent(new NotificationEvent(kind, linkedModule, linkedRecordId, label, detail,
+				CurrentUser.find().map(CurrentUser::userId).orElse(null), to, dedupeKey));
+	}
+
 	/** For the scheduled overdue scan: no actor, and at most one notification per recipient per {@code dedupeKey}. */
 	public void sendScheduled(NotificationKind kind, String linkedModule, long linkedRecordId, String label,
 			String detail, Recipients to, String dedupeKey) {

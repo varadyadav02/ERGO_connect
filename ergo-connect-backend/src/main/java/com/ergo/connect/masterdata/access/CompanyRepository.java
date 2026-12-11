@@ -63,4 +63,11 @@ interface CompanyRepository extends Repository<Company, Long> {
 	@Query(value = "select nextval('company_supplier_number_seq')", nativeQuery = true)
 	long nextSupplierNumber();
 
+	/**
+	 * One new RFQ prefix is chosen at a time across all companies, until the choosing transaction ends: two look-alike
+	 * customers starting at once would otherwise both take the same free prefix (deep test DT-009).
+	 */
+	@Query(value = "select 1 from pg_advisory_xact_lock(7461001)", nativeQuery = true)
+	int lockRfqPrefixChoice();
+
 }

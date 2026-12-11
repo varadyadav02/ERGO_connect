@@ -99,8 +99,8 @@ function DocumentDetailView({ document }: { document: DocumentDetail }) {
           <Link component={RouterLink} to="/documents" variant="body2">
             ← Documents
           </Link>
-          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-            <Typography variant="h5" component="h1">
+          <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
+            <Typography variant="h5" component="h1" sx={{ overflowWrap: 'anywhere' }}>
               {document.fileName}
             </Typography>
             <Chip size="small" label={`v${document.versionNo}`} />

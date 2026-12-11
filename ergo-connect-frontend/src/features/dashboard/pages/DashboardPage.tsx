@@ -28,7 +28,7 @@ export function DashboardPage() {
           {greeting()}, {session.user.firstName}
         </Typography>
         <Typography color="text.secondary">
-          {new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {roleName} at {session.user.companyName}
+          {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} · {roleName} at {session.user.companyName}
         </Typography>
       </Stack>
       {isLoading && <KpiSkeleton />}

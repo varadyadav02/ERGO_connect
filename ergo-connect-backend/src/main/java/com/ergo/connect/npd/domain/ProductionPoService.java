@@ -432,15 +432,16 @@ public class ProductionPoService {
 			.stream()
 			.collect(Collectors.toMap(p -> p.productionPoId, p -> p));
 		boolean writable = ModuleSwitch.writable(Module.OFP);
+		boolean npdVisible = ModuleSwitch.readable(Module.NPD); // a hidden module shows nothing of its records, not even their numbers
 		return rows.stream().map(po -> {
 			NpdProject source = sources.get(po.sourceProjectId);
 			NpdProject project = projectByPo.get(po.id);
 			CompanyRef customer = customers.get(po.customerCompanyId);
-			return new ProductionPoView(po.id, po.productionPoNumber, po.sourceProjectId,
-					source == null ? null : source.npdNumber, customer == null ? null : customer.name(), po.partNumber,
+			return new ProductionPoView(po.id, po.productionPoNumber, npdVisible ? po.sourceProjectId : null,
+					source == null || !npdVisible ? null : source.npdNumber, customer == null ? null : customer.name(), po.partNumber,
 					ergo && source != null ? source.revision : null, ergo && source != null ? source.description : null,
 					po.customerPoNumber, po.quantity, po.requiredDate, po.remarks, po.status, po.returnComment,
-					project == null ? null : project.id, project == null ? null : project.npdNumber, po.createdAt,
+					project == null || !npdVisible ? null : project.id, project == null || !npdVisible ? null : project.npdNumber, po.createdAt,
 					po.updatedAt, actions(me, po, writable));
 		}).toList();
 	}

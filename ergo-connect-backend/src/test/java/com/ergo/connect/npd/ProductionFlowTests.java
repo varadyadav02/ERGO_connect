@@ -353,6 +353,14 @@ class ProductionFlowTests {
 			.andExpect(jsonPath("$[?(@.id == %d)].kind".formatted(project), contains("PRODUCTION")));
 		call(get("/api/npd/mine"), ofpSupplier, null).andExpect(jsonPath("$[*].id", hasItem((int) project)))
 			.andExpect(jsonPath("$[*].id", not(hasItem((int) sample))));
+		// their dashboards show the same project (DT-015: the section was built for NPD viewers only, so an OFP-only role saw none)
+		for (Login ofpTeam : List.of(ofpCustomerA, ofpSupplier)) {
+			call(get("/api/dashboard"), ofpTeam, null).andExpect(jsonPath("$.npdItems[*].id", hasItem((int) project)))
+				.andExpect(jsonPath("$.npdItems[*].id", not(hasItem((int) sample))));
+		}
+		for (Login otherCompany : List.of(ofpCustomerB, ofpSupplierB)) {
+			call(get("/api/dashboard"), otherCompany, null).andExpect(jsonPath("$.npdItems[*].id", not(hasItem((int) project))));
+		}
 		// no customer name for the supplier, no supplier name for the customer
 		String supplierJson = call(get("/api/npd/{id}", project), ofpSupplier, null).andReturn().getResponse().getContentAsString();
 		String customerJson = call(get("/api/npd/{id}", project), ofpCustomerA, null).andReturn().getResponse().getContentAsString();

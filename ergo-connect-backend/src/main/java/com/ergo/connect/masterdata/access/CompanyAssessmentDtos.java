@@ -3,6 +3,7 @@ package com.ergo.connect.masterdata.access;
 import java.time.Instant;
 import java.time.LocalDate;
 
+import com.ergo.connect.common.validation.NotInvisiblyBlank;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
@@ -36,7 +37,7 @@ public final class CompanyAssessmentDtos {
 	 * file optional.
 	 */
 	public record AssessmentRequest(@NotNull @PastOrPresent LocalDate assessmentDate, AuditType auditType,
-			@Size(max = 200) String auditor, @NotBlank @Size(max = 4000) String findings, Recommendation recommendation,
+			@Size(max = 200) String auditor, @NotInvisiblyBlank @Size(max = 4000) String findings, Recommendation recommendation,
 			RiskRating riskRating) {
 	}
 

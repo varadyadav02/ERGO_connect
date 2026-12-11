@@ -38,14 +38,14 @@ public final class PermissionAdminDtos {
 			List<RoleRow> roles) {
 	}
 
-	public record Change(@NotNull Role role, @NotBlank String module, @NotBlank String level) {
+	public record Change(@NotNull Role role, @NotBlank @Size(max = 50) String module, @NotBlank @Size(max = 10) String level) {
 	}
 
 	public record SaveRequest(long expectedVersion, @NotInvisiblyBlank @Size(max = 500) String reason,
 			@NotEmpty @Size(max = 200) List<@Valid Change> changes) {
 	}
 
-	public record SwitchRequest(long expectedVersion, @NotInvisiblyBlank @Size(max = 500) String reason, @NotBlank String level) {
+	public record SwitchRequest(long expectedVersion, @NotInvisiblyBlank @Size(max = 500) String reason, @NotBlank @Size(max = 10) String level) {
 	}
 
 	public record ResetRequest(long expectedVersion, @NotInvisiblyBlank @Size(max = 500) String reason) {

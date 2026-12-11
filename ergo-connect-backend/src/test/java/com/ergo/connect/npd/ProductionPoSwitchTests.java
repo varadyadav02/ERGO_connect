@@ -120,4 +120,20 @@ class ProductionPoSwitchTests extends ProductionPoSupport {
 		ok(201, code("POST", PO, ofpA, form(f.freeSample), new Object[0]), "raise with NPD at View");
 	}
 
+	/** DT-008 and its security review: a hidden NPD module leaves no number and no id of its projects on an order. */
+	@Test
+	void aHiddenNpdModuleLeavesNoTraceOfItsProjectsOnAProductionOrder() throws Exception {
+		Fx f = fixture();
+		call(get(PO + "/{id}", f.submitted), kamA, null).andExpect(jsonPath("$.sourceProjectId").isNumber())
+			.andExpect(jsonPath("$.sourceNpdNumber").isString());
+		cap("NPD", "NV");
+		for (Login reader : List.of(kamA, ofpA)) {
+			call(get(PO + "/{id}", f.submitted), reader, null).andExpect(jsonPath("$.sourceProjectId").doesNotExist())
+				.andExpect(jsonPath("$.sourceNpdNumber").doesNotExist())
+				.andExpect(jsonPath("$.projectId").doesNotExist())
+				.andExpect(jsonPath("$.projectNumber").doesNotExist());
+		}
+		cap("NPD", "O");
+	}
+
 }

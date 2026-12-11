@@ -48,6 +48,8 @@ export const ASSIGNED_RFQ_VIEW: Rule[] = [{ module: 'RFQ', need: 'view', sides: 
 /** Who opens a supplier quote page (ERGO's RFQ scope still applies). */
 export const QUOTE_VIEW: Rule[] = [{ module: 'QUOTATION', need: 'view', sides: ERGO }, ...ASSIGNED_RFQ_VIEW]
 export const QUOTATION_VIEW: Rule[] = [{ module: 'QUOTATION', need: 'view' }]
+/** Suppliers who quote: the dashboard's quote rows carry the quote status, so only they get that section. */
+export const SUPPLIER_QUOTE_ACT: Rule[] = [{ module: 'QUOTATION', need: 'act', sides: SUPPLIER }]
 /** Customer roles that see and answer the quotes ERGO sends. */
 export const QUOTATION_CUSTOMER_VIEW: Rule[] = [{ module: 'QUOTATION', need: 'view', sides: CUSTOMER }]
 /** ERGO's final-approval roles on Quotation: accept quotes and generate the customer quotation. */

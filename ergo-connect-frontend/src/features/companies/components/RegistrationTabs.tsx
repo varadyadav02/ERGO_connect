@@ -2,6 +2,7 @@ import { Alert, Button, Chip, LinearProgress, Link, Paper, Stack, Table, TableBo
 import { useState } from 'react'
 import { Facts } from '@/components/ui/Facts'
 import { useConfirm } from '@/components/ui/useConfirm'
+import { formatDate } from '@/utils/date'
 import { saveObjectUrl } from '@/utils/download'
 import { problemMessage } from '@/utils/problem'
 import type { Company } from '../companiesApi'
@@ -157,11 +158,11 @@ function Files({ company, data, kinds }: { company: Company; data: Registration;
                 <TableCell sx={f.expired ? { color: 'error.main' } : undefined}>
                   {f.kind === 'CERTIFICATE' && (
                     <>
-                      {f.certificateNo}, issued by {f.issuedBy}, valid until {f.validUntil}{' '}
+                      {f.certificateNo}, issued by {f.issuedBy}, valid until {formatDate(f.validUntil)}{' '}
                       {f.expired && <Chip size="small" color="error" label="Expired" />}
                     </>
                   )}
-                  {f.signedOn && `Signed ${f.signedOn}`}
+                  {f.signedOn && `Signed ${formatDate(f.signedOn)}`}
                 </TableCell>
                 <TableCell>
                   <Link

@@ -246,7 +246,7 @@ public class CompanyService {
 	}
 
 	public CompanyView reject(long id, String comment) {
-		if (comment == null || comment.isBlank()) {
+		if (Blank.is(comment)) {
 			throw ApiException.unprocessable("A comment is required to reject a company");
 		}
 		return review(id, comment, REJECTED);
@@ -254,7 +254,7 @@ public class CompanyService {
 
 	/** Management sends the company back to the person who registered it with a question (client question 13). */
 	public CompanyView requestInfo(long id, String comment) {
-		if (comment == null || comment.isBlank()) {
+		if (Blank.is(comment)) {
 			throw ApiException.unprocessable("Write what information is needed");
 		}
 		return review(id, comment, INFO_REQUESTED);
@@ -327,11 +327,13 @@ public class CompanyService {
 			detail += ": " + summary(suspensionEffects.apply(company.id, company.type));
 		}
 		NotificationKind kind = to == ACTIVE ? NotificationKind.COMPANY_SUSPENSION_LIFTED : NotificationKind.COMPANY_SUSPENDED;
-		notifier.send(kind, "company", company.id, company.name, detail,
-				Recipients.ergo(Role.ERGO_ADMIN, Role.ERGO_MANAGEMENT, Role.ERGO_RFQ, Role.ERGO_KAM));
+		// one key for both notices: someone holding Quality and another of these roles hears it once, with the counts
+		String once = "suspension:" + java.util.UUID.randomUUID();
+		notifier.sendOnce(kind, "company", company.id, company.name, detail,
+				Recipients.ergo(Role.ERGO_ADMIN, Role.ERGO_MANAGEMENT, Role.ERGO_RFQ, Role.ERGO_KAM), once);
 		// Quality works with the company too (D8) but has no RFQ or quotation access: told without the counts
-		notifier.send(kind, "company", company.id, company.name, company.type.name().toLowerCase(),
-				Recipients.ergo(Role.ERGO_QUALITY));
+		notifier.sendOnce(kind, "company", company.id, company.name, company.type.name().toLowerCase(),
+				Recipients.ergo(Role.ERGO_QUALITY), once);
 		return toView(company, me);
 	}
 
@@ -371,7 +373,7 @@ public class CompanyService {
 			throw ApiException.unprocessable("The company cannot be approved while this is missing: "
 					+ String.join(", ", missing) + ". Use Ask for info to send it back.");
 		}
-		String trimmed = comment == null || comment.isBlank() ? null : comment.trim();
+		String trimmed = Blank.is(comment) ? null : comment.trim();
 		if (trimmed != null) {
 			audit.reason(trimmed); // stored with the status change: approver, time, old + new status, comment
 		}

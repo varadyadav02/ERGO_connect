@@ -379,12 +379,12 @@ class ManagementAccountAlertTests {
 		roles(rfq, "ERGO_RFQ", "ERGO_MANAGEMENT");
 		expect(witness, 1, "given the ERGO Management role");
 		mails.clear();
-		switchRole(shadow, "ERGO_MANAGEMENT");
+		String asManagement = switchRole(shadow, "ERGO_MANAGEMENT");
 		String told = "viewed in the ERGO Management role through \"Login as\" by " + ManagementAlerts.named(admin);
 		expect(witness, 2, told);
 		mailed(rfq.email, told);
 		assertThat(addresses()).doesNotContain(admin.email);
-		switchRole(shadow, "ERGO_RFQ"); // another role tells nobody
+		switchRole(asManagement, "ERGO_RFQ"); // another role tells nobody
 		assertThat(alerts(witness)).hasSize(2);
 	}
 
@@ -427,9 +427,10 @@ class ManagementAccountAlertTests {
 		return call(post("/api/users/{id}/login-as", user.id), "{\"reason\": \"%s\"}".formatted(reason));
 	}
 
-	private void switchRole(String bearer, String role) throws Exception {
-		mvc.perform(post("/api/auth/switch-role").header(HttpHeaders.AUTHORIZATION, bearer).contentType(MediaType.APPLICATION_JSON)
-			.content("{\"role\": \"%s\"}".formatted(role))).andExpect(status().isOk());
+	/** Returns the new token: the one before the switch ended with it. */
+	private String switchRole(String bearer, String role) throws Exception {
+		return Accounts.bearer(mvc.perform(post("/api/auth/switch-role").header(HttpHeaders.AUTHORIZATION, bearer).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"role\": \"%s\"}".formatted(role))).andExpect(status().isOk()).andReturn());
 	}
 
 	// ---------------------------------------------------------------- helpers

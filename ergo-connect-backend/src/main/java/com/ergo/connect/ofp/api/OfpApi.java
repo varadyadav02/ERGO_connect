@@ -64,11 +64,12 @@ public interface OfpApi {
 	/**
 	 * ERGO Management's "Supplier performance summary" widget (§12.5.1, built as a simple metric per
 	 * ARCHITECTURE.md §8 2026-10-05): per supplier, how many of its orders are currently open and, of every order
-	 * ever dispatched, how many went out on or before the committed date. Empty for any caller without unrestricted
+	 * ever dispatched, how many had a committed dispatch date and how many of those went out on or before it (an order
+	 * without one is neither on time nor late, DT-017). Empty for any caller without unrestricted
 	 * order visibility (never exposes one supplier's numbers to another, or to a customer/supplier at all).
 	 */
 	record SupplierPerformance(long supplierCompanyId, String supplierName, int openOrderCount,
-			int dispatchedOrderCount, int onTimeDispatchedCount) {
+			int dispatchedOrderCount, int datedDispatchCount, int onTimeDispatchedCount) {
 	}
 
 	List<SupplierPerformance> supplierPerformance();

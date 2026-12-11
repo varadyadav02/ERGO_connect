@@ -73,6 +73,13 @@ class ValidationErrorHandler extends ResponseEntityExceptionHandler {
 		return concurrentChange();
 	}
 
+	/** The same, raised through an EntityManager flush directly, which Spring does not translate (deep test DT-009). */
+	@ExceptionHandler(org.hibernate.exception.ConstraintViolationException.class)
+	ProblemDetail conflictingChange(org.hibernate.exception.ConstraintViolationException e) {
+		log.warn("Request rejected by a database constraint: {}", e.getConstraintName());
+		return concurrentChange();
+	}
+
 	/** Role refusals from {@code @PreAuthorize} are RFC 9457 documents like every other error. */
 	/** An upload endpoint called without a multipart body (ZAP, 8p) is the caller's mistake, not a server error. */
 	@ExceptionHandler(org.springframework.web.multipart.MultipartException.class)

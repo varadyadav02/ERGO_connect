@@ -8,6 +8,7 @@ import java.util.Set;
 
 import com.ergo.connect.common.security.Role;
 
+import com.ergo.connect.common.validation.NotInvisiblyBlank;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
@@ -35,7 +36,7 @@ public final class DeviationDtos {
 	 * security review M5 precedent {@code NcrService.applyLinkedCompanies} established). */
 	public record DeviationForm(@NotNull LinkedModule linkedModule, @NotNull @Positive Long linkedRecordId,
 			Long inspectionId, @NotBlank @Size(max = 100) String partNumber,
-			@NotBlank @Size(max = 4000) String deviationDescription, @Size(max = 4000) String qualityImpact,
+			@NotInvisiblyBlank @Size(max = 4000) String deviationDescription, @Size(max = 4000) String qualityImpact,
 			@Size(max = 4000) String technicalImpact, boolean customerApprovalRequiredFlag,
 			@NotNull @Positive @Digits(integer = 14, fraction = 2) BigDecimal validityQuantity,
 			// Security review L1: a deviation's validity cannot already be expired the moment it is raised.
@@ -48,7 +49,7 @@ public final class DeviationDtos {
 	 * ({@code DeviationService.edit}, matching {@code NcrUpdateForm.customerVisible}'s own H2 precedent): a non-ERGO
 	 * editor's values are ignored. */
 	public record DeviationUpdateForm(@NotBlank @Size(max = 100) String partNumber,
-			@NotBlank @Size(max = 4000) String deviationDescription, @Size(max = 4000) String qualityImpact,
+			@NotInvisiblyBlank @Size(max = 4000) String deviationDescription, @Size(max = 4000) String qualityImpact,
 			@Size(max = 4000) String technicalImpact,
 			@NotNull @Positive @Digits(integer = 14, fraction = 2) BigDecimal validityQuantity,
 			@NotNull LocalDate validityEndDate, boolean customerVisible, boolean supplierVisible) {

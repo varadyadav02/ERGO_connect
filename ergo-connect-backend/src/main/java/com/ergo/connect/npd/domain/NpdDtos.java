@@ -120,7 +120,7 @@ public final class NpdDtos {
 	 * sent — never trust the client's pairing of the two fields. {@code stage} is optional: the stage whose Close Stage this
 	 * activity gates (the current one when omitted; a later one when ERGO NPD plans ahead, flow doc step 7). */
 
-	public record ActivityForm(@NotBlank @Size(max = 200) String activityName,
+	public record ActivityForm(@NotInvisiblyBlank @Size(max = 200) String activityName,
 			@Size(max = 4000) String activityDescription, @NotNull CompanyType ownerOrganizationType,
 			Long ownerCompanyId, Long responsibleUserId, LocalDate plannedDate, LocalDate baselineDate,
 			LocalDate actualDate, Long dependencyActivityId, @NotNull ActivityStatus status,
@@ -138,7 +138,7 @@ public final class NpdDtos {
 
 	/** Author (create/edit) a checklist question, ERGO Admin/NPD only; {@code activityId} is required on create and
 	 * ignored on edit (the checklist's own activity never moves). */
-	public record PromptChecklistForm(Long activityId, @NotBlank @Size(max = 2000) String questionText,
+	public record PromptChecklistForm(Long activityId, @NotInvisiblyBlank @Size(max = 2000) String questionText,
 			@NotNull PromptResponseType responseType, @NotNull Boolean mandatory, @NotNull @Positive Integer sequenceNo) {
 	}
 
@@ -148,14 +148,14 @@ public final class NpdDtos {
 	}
 
 	/** Answer one question; upserts the one current answer (SRS §13.4.5). */
-	public record PromptResponseForm(@NotBlank @Size(max = 4000) String responseValue,
+	public record PromptResponseForm(@NotInvisiblyBlank @Size(max = 4000) String responseValue,
 			@Size(max = 2000) String remarks) {
 	}
 
 	/** Raise an issue/risk, ERGO Admin/NPD only. {@code ownerCompanyId} is required unless {@code ownerOrganizationType}
 	 * is ERGO (then it is server-derived, matching ActivityForm's own ownership rule); {@code linkedActivityId} must
 	 * belong to the same project. */
-	public record IssueRiskForm(@NotNull IssueRiskType type, @NotBlank @Size(max = 200) String title,
+	public record IssueRiskForm(@NotNull IssueRiskType type, @NotInvisiblyBlank @Size(max = 200) String title,
 			@Size(max = 4000) String description, RiskLevel severity, @NotNull CompanyType ownerOrganizationType,
 			Long ownerCompanyId, LocalDate targetDate, Long linkedActivityId) {
 	}

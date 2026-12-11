@@ -12,7 +12,7 @@ export type ProductionPoAction = 'RAISE' | 'EDIT' | 'RETURN' | 'CREATE_PROJECT'
 export interface ProductionPoView {
   id: number
   productionPoNumber: string
-  sourceProjectId: number
+  sourceProjectId: number | null // null, like sourceNpdNumber, while NPD is hidden
   sourceNpdNumber: string | null
   customerName: string | null
   partNumber: string

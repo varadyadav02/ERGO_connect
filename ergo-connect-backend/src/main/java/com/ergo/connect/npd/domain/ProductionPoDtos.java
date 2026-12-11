@@ -57,7 +57,7 @@ public final class ProductionPoDtos {
 
 	/** {@code revision}/{@code description} are the part's data and only ERGO reads them; {@code returnComment} is what
 	 * the KAM last asked the customer to fix. */
-	public record ProductionPoView(long id, String productionPoNumber, long sourceProjectId, String sourceNpdNumber,
+	public record ProductionPoView(long id, String productionPoNumber, Long sourceProjectId, String sourceNpdNumber,
 			String customerName, String partNumber, String revision, String description, String customerPoNumber,
 			int quantity, LocalDate requiredDate, String remarks, ProductionPoStatus status, String returnComment,
 			Long projectId, String projectNumber, Instant createdAt, Instant updatedAt, Set<ProductionPoAction> actions) {

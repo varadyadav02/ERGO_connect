@@ -44,7 +44,7 @@ public class MasterDataService {
 
 	/** The code is fixed once created. {@code active} null means "unchanged" (true on create). */
 	public record EntryRequest(@NotBlank @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9._/-]{0,29}") String code,
-			@NotBlank @Size(max = 200) String name, Boolean active, Map<String, String> fields) {
+			@NotBlank @Size(max = 200) String name, Boolean active, @Size(max = 30) Map<@Size(max = 100) String, @Size(max = 1000) String> fields) {
 	}
 
 	static final String MODULE = "masterdata";

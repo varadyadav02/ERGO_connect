@@ -53,7 +53,8 @@ export function Navbar({ session, onToggleMobile }: NavbarProps) {
   return (
     <>
       <AppBar position="sticky" elevation={0}>
-        <Toolbar sx={{ gap: 2 }}>
+        {/* on a phone the bar must fit 390 px: smaller gaps, and a long role name is cut short with "…" */}
+        <Toolbar sx={{ gap: { xs: 0.5, sm: 2 } }}>
           <IconButton
             aria-label="open navigation menu"
             edge="start"
@@ -79,7 +80,8 @@ export function Navbar({ session, onToggleMobile }: NavbarProps) {
               onChange={(event) => void changeRole(event.target.value as Role)}
               inputProps={{ 'aria-label': 'Active role' }}
               sx={{
-                minWidth: 180,
+                minWidth: { xs: 0, sm: 180 },
+                maxWidth: { xs: 150, sm: 'none' },
                 color: 'inherit',
                 '& .MuiSelect-icon': { color: 'inherit' },
                 '& .MuiOutlinedInput-notchedOutline': { borderColor: 'currentColor', opacity: 0.4 },
@@ -92,7 +94,7 @@ export function Navbar({ session, onToggleMobile }: NavbarProps) {
               ))}
             </Select>
           ) : (
-            <Chip label={roleName} color="primary" variant="outlined" sx={{ bgcolor: 'primary.light', borderColor: 'transparent' }} />
+            <Chip label={roleName} color="primary" variant="outlined" sx={{ bgcolor: 'primary.light', borderColor: 'transparent', maxWidth: { xs: 150, sm: 'none' } }} />
           )}
 
           <NotificationsBell />

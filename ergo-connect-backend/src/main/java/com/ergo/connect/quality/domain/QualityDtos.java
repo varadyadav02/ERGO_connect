@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
+import com.ergo.connect.common.validation.NotInvisiblyBlank;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -44,10 +45,10 @@ public final class QualityDtos {
 			@Size(max = 100) String batchLotNo, @PositiveOrZero @Digits(integer = 14, fraction = 2) BigDecimal quantityChecked,
 			@PositiveOrZero @Digits(integer = 14, fraction = 2) BigDecimal quantityRejected, LocalDate inspectionDate,
 			@Size(max = 4000) String remarks, boolean customerVisible, Long customerCompanyId, Long supplierCompanyId,
-			@Valid List<DefectForm> defects) {
+			@Valid @Size(max = 200) List<DefectForm> defects) {
 	}
 
-	public record DefectForm(@NotBlank @Size(max = 100) String defectCategory,
+	public record DefectForm(@NotInvisiblyBlank @Size(max = 100) String defectCategory,
 			@Size(max = 2000) String defectDescription,
 			@NotNull @Positive @Digits(integer = 14, fraction = 2) BigDecimal defectQuantity,
 			@NotNull DefectSeverity severity) {
@@ -140,7 +141,7 @@ public final class QualityDtos {
 	 * effect for anything other than the supplier's own tag (NcrService), same "never trusted from the client
 	 * verbatim" rule as {@link InspectionForm}. */
 	public record NcrForm(@NotNull LinkedModule linkedModule, @NotNull @Positive Long linkedRecordId,
-			@NotBlank @Size(max = 100) String issueCategory, @NotBlank @Size(max = 4000) String issueDescription,
+			@NotInvisiblyBlank @Size(max = 100) String issueCategory, @NotInvisiblyBlank @Size(max = 4000) String issueDescription,
 			@NotNull LocalDate targetClosureDate, Long customerCompanyId, Long supplierCompanyId, Long ownerUserId) {
 	}
 
@@ -152,8 +153,8 @@ public final class QualityDtos {
 	 * customerVisible} follows the same full-replace convention as every other field here (security review H2,
 	 * matching {@code InspectionUpdateForm.customerVisible}): an ERGO editor must resend the value it wants to keep,
 	 * or it reverts to {@code false} on the next edit that omits it. */
-	public record NcrUpdateForm(@NotBlank @Size(max = 100) String issueCategory,
-			@NotBlank @Size(max = 4000) String issueDescription, @NotNull LocalDate targetClosureDate,
+	public record NcrUpdateForm(@NotInvisiblyBlank @Size(max = 100) String issueCategory,
+			@NotInvisiblyBlank @Size(max = 4000) String issueDescription, @NotNull LocalDate targetClosureDate,
 			@Size(max = 4000) String containmentAction, @Size(max = 4000) String rootCause,
 			@Size(max = 4000) String correctiveAction, @Size(max = 4000) String preventiveAction,
 			@Size(max = 40) String effectivenessStatus, Long ownerUserId, Long customerCompanyId,
@@ -162,7 +163,7 @@ public final class QualityDtos {
 
 	/** Create and full-replace edit for a CAPA action - one shape for both, same reasoning as {@link NcrUpdateForm}
 	 * covering both EDIT and SUBMIT for its parent. */
-	public record CapaActionForm(@NotNull CapaActionType actionType, @NotBlank @Size(max = 4000) String actionDescription,
+	public record CapaActionForm(@NotNull CapaActionType actionType, @NotInvisiblyBlank @Size(max = 4000) String actionDescription,
 			@NotNull LocalDate targetDate, Long ownerUserId) {
 	}
 

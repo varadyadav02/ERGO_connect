@@ -31,7 +31,7 @@ const SHIPMENT_MODES = [['ROAD-FTL', 'Road - full truck load'], ['ROAD-LTL', 'Ro
 
 const PROFILES = {
   1: { name: 'ERGO', businessType: 'SERVICE_PROVIDER', primaryContactJobTitle: 'Administrator', addressLine1: 'Plot 24, Hinjewadi Phase 2', addressLine2: 'Rajiv Gandhi Infotech Park', city: 'Pune', state: 'Maharashtra', country: 'India', postalCode: '411057', taxId: '27AAECE1234F1Z5', website: 'https://www.ergo-connect.example', primaryContactName: 'Asha Admin', primaryContactEmail: 'admin@ergo.dev', primaryContactPhone: '+91 20 4100 2000' },
-  2: { name: 'Acme Automotive', businessType: 'OEM', primaryContactJobTitle: 'Purchase Manager', addressLine1: 'Gat No. 412, Chakan MIDC', addressLine2: 'Phase 3', city: 'Pune', state: 'Maharashtra', country: 'India', postalCode: '410501', taxId: '27AABCA4455K1ZV', website: 'https://www.acme-auto.example', primaryContactName: 'Alice Iyer', primaryContactEmail: 'buyer@acme.dev', primaryContactPhone: '+91 21 3567 8800' },
+  2: { name: 'Acme Automotive', businessType: 'OEM', shortName: 'Acme', yearEstablished: 1994, employeeCount: 850, industries: 'Passenger cars, light commercial vehicles', primaryContactJobTitle: 'Purchase Manager', addressLine1: 'Gat No. 412, Chakan MIDC', addressLine2: 'Phase 3', city: 'Pune', state: 'Maharashtra', country: 'India', postalCode: '410501', taxId: '27AABCA4455K1ZV', website: 'https://www.acme-auto.example', primaryContactName: 'Alice Iyer', primaryContactEmail: 'buyer@acme.dev', primaryContactPhone: '+91 21 3567 8800' },
   3: { name: 'Bharat Motors', businessType: 'OEM', primaryContactJobTitle: 'Purchase Manager', addressLine1: '17, Industrial Area Sector 4', addressLine2: 'Bawal', city: 'Rewari', state: 'Haryana', country: 'India', postalCode: '123501', taxId: '06AAACB7788M1Z2', website: 'https://www.bharat-motors.example', primaryContactName: 'Bala Nair', primaryContactEmail: 'buyer@bharat.dev', primaryContactPhone: '+91 1284 266 100' },
   4: { name: 'Precision Castings', businessType: 'MANUFACTURER', primaryContactJobTitle: 'Sales Manager', addressLine1: 'Survey 88, GIDC Estate', addressLine2: 'Metoda', city: 'Rajkot', state: 'Gujarat', country: 'India', postalCode: '360021', taxId: '24AAFCP3321R1ZK', website: 'https://www.precision-castings.example', primaryContactName: 'Prakash Shah', primaryContactEmail: 'sales@precision.dev', primaryContactPhone: '+91 281 278 4400' },
   5: { name: 'Shakti Forgings', businessType: 'MANUFACTURER', primaryContactJobTitle: 'Sales Manager', addressLine1: 'B-52, Focal Point Phase 8', addressLine2: 'Industrial Area', city: 'Ludhiana', state: 'Punjab', country: 'India', postalCode: '141010', taxId: '03AAHCS9012P1ZQ', website: 'https://www.shakti-forgings.example', primaryContactName: 'Sunil Patel', primaryContactEmail: 'sales@shakti.dev', primaryContactPhone: '+91 161 267 5500' },
@@ -121,10 +121,12 @@ async function register(label, who, company) {
 async function financial(label, who, company) {
   const { version, files } = await get(who, `/companies/${company.id}/financial`)
   const inr = (await get(who, '/master-data/currencies/options')).find((o) => o.code === 'INR').id
+  const terms = await get(who, '/master-data/payment-terms/options')
+  const term = (terms.find((o) => o.code === 'NET45') ?? terms[0])?.id ?? null
   const year = new Date().getFullYear()
   const supplier = company.type === 'SUPPLIER'
   await attempt(`financial ${label}`, who, 'PUT', `/companies/${company.id}/financial`, { version, details: {
-    turnover: [{ year: year - 2, amount: 82000000, currencyId: inr }, { year: year - 1, amount: 95000000, currencyId: inr }], paymentTermId: null,
+    turnover: [{ year: year - 3, amount: 74000000, currencyId: inr }, { year: year - 2, amount: 82000000, currencyId: inr }, { year: year - 1, amount: 95000000, currencyId: inr }], paymentTermId: term,
     creditLimit: supplier ? null : 5000000, creditCurrencyId: supplier ? null : inr, creditDays: supplier ? null : 45, businessModel: supplier ? null : 'BUY_AND_RESELL',
     mainCustomers: supplier ? [{ name: 'Konkan Tractors', sharePercent: 35 }, { name: 'Malwa Pumps', sharePercent: 20 }] : [],
     insured: supplier ? true : null, insurer: supplier ? 'New India Assurance' : null, insuranceCover: supplier ? 20000000 : null,

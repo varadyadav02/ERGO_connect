@@ -156,11 +156,15 @@ class AuthAndAccessTests {
 		User user = accounts.user(ergo, Role.ERGO_RFQ, Role.ERGO_NPD);
 		MvcResult login = accounts.login(user);
 
-		mvc.perform(json(post("/api/auth/switch-role"), "{\"role\": \"ERGO_NPD\"}", bearer(login)))
+		MvcResult switched = mvc.perform(json(post("/api/auth/switch-role"), "{\"role\": \"ERGO_NPD\"}", bearer(login)))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.activeRole").value("ERGO_NPD"));
-		mvc.perform(json(post("/api/auth/switch-role"), "{\"role\": \"ERGO_ADMIN\"}", bearer(login)))
+			.andExpect(jsonPath("$.activeRole").value("ERGO_NPD"))
+			.andReturn();
+		mvc.perform(json(post("/api/auth/switch-role"), "{\"role\": \"ERGO_ADMIN\"}", bearer(switched)))
 			.andExpect(status().isForbidden());
+		// the token from before the switch carries the old role: it ended with the switch
+		mvc.perform(json(post("/api/auth/switch-role"), "{\"role\": \"ERGO_RFQ\"}", bearer(login)))
+			.andExpect(status().isUnauthorized());
 
 		mvc.perform(post("/api/auth/refresh").cookie(sessionCookie(login)))
 			.andExpect(status().isOk())

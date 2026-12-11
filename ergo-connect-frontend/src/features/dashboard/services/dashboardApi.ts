@@ -85,6 +85,8 @@ export interface SupplierPerformanceRow {
   openOrderCount: number
   openNcrCount: number
   dispatchedOrderCount: number
+  /** Dispatched orders that had a committed dispatch date: only those are judged on time or late. */
+  datedDispatchCount: number
   onTimeDispatchedCount: number
 }
 

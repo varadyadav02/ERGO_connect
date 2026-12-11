@@ -34,7 +34,7 @@ public sealed interface DashboardView {
 	/** §12.5.1 "Supplier performance summary" (built as a simple metric, ARCHITECTURE.md §8 2026-10-05): combines
 	 * OFP's dispatch timeliness with Quality's open-NCR count for the same supplier. */
 	record SupplierPerformanceRow(long supplierCompanyId, String supplierName, int openOrderCount, int openNcrCount,
-			int dispatchedOrderCount, int onTimeDispatchedCount) {
+			int dispatchedOrderCount, int datedDispatchCount, int onTimeDispatchedCount) {
 	}
 
 	/** §12.5.1 ERGO Management Dashboard. ERGO Admin and ERGO Management only (§10.11 unrestricted "V"). */

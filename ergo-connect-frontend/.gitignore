@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright (e2e/): reports, traces and the saved sign-ins (live session cookies, never commit)
+/test-results/
+/playwright-report/
+/e2e/.auth/

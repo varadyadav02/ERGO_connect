@@ -49,6 +49,19 @@ function otherList(path, headers) {
   check(r, { [`${path} 200 or 403`]: (x) => x.status === 200 || x.status === 403 })
 }
 
+// The registration page (slices 1-4): a person opens their own company, ERGO users Acme's (2), with the tabs it opens with.
+// The suspension preview (slice 6) is left out: only the Suspend dialog asks for it, and it is slow on purpose-built
+// volume (DT-020: 8.5 s for 2,513 draft RFQs), which would starve the pool and measure nothing a user does.
+const COMPANY_READS = ['', '/contacts', '/registration', '/financial', '/assessments']
+function companyPage(companyId, headers) {
+  for (const part of COMPANY_READS) {
+    // financial answers 404 to everyone but Management and the registrant (decision C1), as if there were none
+    const ok = part === '/financial' ? [200, 403, 404] : [200, 403]
+    const r = http.get(`${BASE}/api/companies/${companyId}${part}`, { headers, tags: { name: 'company-page', part: part || '/' }, responseCallback: http.expectedStatuses(...ok) })
+    check(r, { [`company${part} ${ok.join(' or ')}`]: (x) => ok.includes(x.status) })
+  }
+}
+
 const scenarios = {
   browse: {
     executor: 'ramping-vus', exec: 'browse', startVUs: 0,
@@ -69,6 +82,7 @@ export const options = {
     'http_req_duration{name:other-list}': ['p(95)<1000'],
     'http_req_duration{name:dashboard}': ['p(95)<1000'],
     'http_req_duration{name:unread-count}': ['p(95)<300'],
+    'http_req_duration{name:company-page}': ['p(95)<1000'],
     'http_req_failed{scenario:login}': ['rate<0.01'],
     'http_req_duration{scenario:login}': ['p(95)<1500'],
   },
@@ -79,14 +93,14 @@ export function setup() {
   return USERS.map((email) => {
     const r = http.post(`${BASE}/api/auth/login`, JSON.stringify({ email, password: PASSWORD }), { headers: JSON_HEADERS })
     check(r, { [`setup login ${email}`]: (x) => x.status === 200 })
-    return r.status === 200 ? r.json('accessToken') : null
+    return r.status === 200 ? { token: r.json('accessToken'), companyId: r.json('user.companyId') } : null
   })
 }
 
-export function browse(tokens) {
-  const idx = (__VU - 1) % tokens.length
-  const token = tokens[idx]
-  if (!token) return
+export function browse(sessions) {
+  const idx = (__VU - 1) % sessions.length
+  if (!sessions[idx]) return
+  const { token, companyId } = sessions[idx]
   const listPath = SUPPLIERS.includes(USERS[idx]) ? '/api/quotes' : '/api/rfqs'
   const headers = { Authorization: `Bearer ${token}` }
   const get = (path, name) => check(http.get(`${BASE}${path}`, { headers, tags: { name } }), { [`${name} 200`]: (r) => r.status === 200 })
@@ -101,6 +115,7 @@ export function browse(tokens) {
     if (!__ENV.SKIP_LIST) for (const path of OTHER_LISTS) otherList(path, headers)
     get('/api/documents', 'documents')
     get('/api/notifications', 'notifications')
+    companyPage(companyId === 1 ? 2 : companyId, headers)
   })
   sleep(THINK)
   get('/api/notifications/unread-count', 'unread-count')

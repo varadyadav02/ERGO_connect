@@ -91,6 +91,13 @@ public class DashboardService {
 		return ModuleAccess.canView(CurrentUser.get().role(), module) ? source.getAsInt() : 0;
 	}
 
+	/** Sample and OFP projects share one section, and an OFP project opens with NPD or OFP: the facade decides per project
+	 * and kind. Gating it on NPD alone hid every OFP project from Customer and Supplier OFP (DT-015). */
+	private List<NpdDashboardItem> projects() {
+		var role = CurrentUser.get().role();
+		return ModuleAccess.canView(role, Module.NPD) || ModuleAccess.canView(role, Module.OFP) ? npdApi.dashboardItems() : List.of();
+	}
+
 	/** The viewer's own side, for "waiting on me" in {@link AttentionOrder}. */
 	private static Awaiting mine() {
 		return switch (CurrentUser.get().companyType()) {
@@ -142,7 +149,7 @@ public class DashboardService {
 
 	private ManagementDashboard management() {
 		List<RfqDashboardItem> rfq = items(Module.RFQ, rfqApi::dashboardItems);
-		List<NpdDashboardItem> npd = items(Module.NPD, npdApi::dashboardItems);
+		List<NpdDashboardItem> npd = projects();
 		List<OrderDashboardItem> orders = items(Module.OFP, ofpApi::dashboardItems);
 		List<NcrDashboardItem> ncrs = items(Module.QUALITY, qualityApi::ncrDashboardItems);
 		List<DeviationDashboardItem> deviations = items(Module.QUALITY, qualityApi::deviationDashboardItems);
@@ -177,14 +184,14 @@ public class DashboardService {
 					SupplierNcrCount::openNcrCount));
 		return ofp.stream()
 			.map(o -> new SupplierPerformanceRow(o.supplierCompanyId(), o.supplierName(), o.openOrderCount(),
-					openNcrBySupplier.getOrDefault(o.supplierCompanyId(), 0), o.dispatchedOrderCount(),
+					openNcrBySupplier.getOrDefault(o.supplierCompanyId(), 0), o.dispatchedOrderCount(), o.datedDispatchCount(),
 					o.onTimeDispatchedCount()))
 			.toList();
 	}
 
 	private FunctionalDashboard functional() {
 		List<RfqDashboardItem> rfq = items(Module.RFQ, rfqApi::dashboardItems);
-		List<NpdDashboardItem> npd = items(Module.NPD, npdApi::dashboardItems);
+		List<NpdDashboardItem> npd = projects();
 		List<OrderDashboardItem> orders = items(Module.OFP, ofpApi::dashboardItems);
 		List<NcrDashboardItem> ncrs = items(Module.QUALITY, qualityApi::ncrDashboardItems);
 		List<DeviationDashboardItem> deviations = items(Module.QUALITY, qualityApi::deviationDashboardItems);
@@ -214,7 +221,7 @@ public class DashboardService {
 
 	private CustomerDashboard customer() {
 		List<RfqDashboardItem> rfq = items(Module.RFQ, rfqApi::dashboardItems);
-		List<NpdDashboardItem> npd = items(Module.NPD, npdApi::dashboardItems);
+		List<NpdDashboardItem> npd = projects();
 		List<OrderDashboardItem> orders = items(Module.OFP, ofpApi::dashboardItems);
 		List<NcrDashboardItem> ncrs = items(Module.QUALITY, qualityApi::ncrDashboardItems);
 		List<PartStatusItem> parts = items(Module.QUOTATION, quotationApi::partStatusItems);
@@ -224,7 +231,7 @@ public class DashboardService {
 
 	private SupplierDashboard supplier() {
 		List<SupplierQuoteItem> quotes = items(Module.QUOTATION, quotationApi::dashboardItems);
-		List<NpdDashboardItem> npd = items(Module.NPD, npdApi::dashboardItems);
+		List<NpdDashboardItem> npd = projects();
 		List<OrderDashboardItem> orders = items(Module.OFP, ofpApi::dashboardItems);
 		List<NcrDashboardItem> ncrs = items(Module.QUALITY, qualityApi::ncrDashboardItems);
 		return new SupplierDashboard(topQuotes(quotes), quotes.size(), topNpd(npd), npd.size(), topOrders(orders),

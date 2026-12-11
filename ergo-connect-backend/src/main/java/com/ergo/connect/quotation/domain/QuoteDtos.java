@@ -43,7 +43,7 @@ public final class QuoteDtos {
 	}
 
 	/** One supplier and the parts of the RFQ that go to it (the whole RFQ, or a sub-RFQ of some parts). */
-	public record SubRfqForm(@NotNull Long supplierId, @NotEmpty Set<@NotNull Long> itemIds) {
+	public record SubRfqForm(@NotNull Long supplierId, @NotEmpty @Size(max = 500) Set<@NotNull Long> itemIds) {
 	}
 
 	/**

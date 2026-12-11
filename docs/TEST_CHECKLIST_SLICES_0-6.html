@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ERGO Connect - Test checklist, registration and suspension (slices 0-6)</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 980px; padding: 24px; color: #1d2939; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 32px 0 8px; padding-top: 12px; border-top: 2px solid #e4e7ec; }
+  .sub { color: #667085; margin: 0 0 16px; }
+  .box { background: #f9fafb; border: 1px solid #e4e7ec; border-radius: 8px; padding: 12px 16px; margin: 12px 0; }
+  .warn { background: #fffaeb; border-color: #fedf89; }
+  table.acc { border-collapse: collapse; font-size: 14px; }
+  table.acc td { padding: 2px 12px 2px 0; vertical-align: top; }
+  .t { border: 1px solid #e4e7ec; border-radius: 8px; padding: 12px 16px; margin: 10px 0; }
+  .t.pass { border-left: 6px solid #12b76a; } .t.fail { border-left: 6px solid #f04438; } .t.skip { border-left: 6px solid #98a2b3; }
+  .t h3 { font-size: 15px; margin: 0 0 6px; }
+  .who { font-size: 13px; color: #475467; }
+  ol { margin: 6px 0; padding-left: 22px; }
+  .exp { margin: 6px 0; } .exp b { color: #027a48; }
+  .res { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .res button { border: 1px solid #d0d5dd; background: #fff; border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+  .res button.on[data-r=pass] { background: #12b76a; color: #fff; } .res button.on[data-r=fail] { background: #f04438; color: #fff; } .res button.on[data-r=skip] { background: #98a2b3; color: #fff; }
+  .res input { flex: 1; min-width: 240px; border: 1px solid #d0d5dd; border-radius: 6px; padding: 4px 8px; }
+  #bar { position: sticky; top: 0; background: #fff; padding: 8px 0; border-bottom: 1px solid #e4e7ec; display: flex; gap: 16px; align-items: center; z-index: 1; }
+  #bar button { border: 1px solid #d0d5dd; background: #fff; border-radius: 6px; padding: 4px 12px; cursor: pointer; }
+  code { background: #f2f4f7; padding: 0 4px; border-radius: 4px; }
+  @media print { #bar { display: none; } .res button:not(.on) { display: none; } }
+</style>
+</head>
+<body>
+<h1>Test checklist: client registration and company suspension (slices 0-6)</h1>
+<p class="sub">Local test system, demo data seeded 6 Dec 2026. Tick Pass / Fail / Skip on each test and write what you saw in the note box. Results stay in this browser; "Copy results" gives a text summary to paste back to Claude.</p>
+
+<div id="bar"><span id="count"></span><button id="copy">Copy results</button><button id="clear">Clear all results</button></div>
+
+<div class="box">
+<b>Where:</b> <a href="http://localhost:5173">http://localhost:5173</a> (the app running on this computer, not production).<br>
+<b>Password for every account:</b> <code>ErgoDev#2026</code>. Sign out between accounts, or use a private window for the second account.<br>
+<b>Menu:</b> ERGO users find companies under <i>Customers &amp; suppliers</i> (and <i>Suppliers</i>); clicking a company name opens its page with the tabs General, Contacts, Financial, Process, Quality, Compliance. Customer and supplier users see their own company under <i>My company</i>.
+<table class="acc">
+<tr><td><code>management@ergo.dev</code></td><td>ERGO Management: approves, suspends, lifts, sees Financial everywhere</td></tr>
+<tr><td><code>admin@ergo.dev</code></td><td>ERGO Admin: registered Sahyadri Motors and Deccan Machining</td></tr>
+<tr><td><code>rfq@ergo.dev</code></td><td>ERGO RFQ (pick the RFQ role after sign-in): registered Vindhya Tools</td></tr>
+<tr><td><code>kam@ergo.dev</code></td><td>ERGO KAM for Acme, Bharat and Sahyadri only</td></tr>
+<tr><td><code>quality@ergo.dev</code></td><td>ERGO Quality</td></tr>
+<tr><td><code>buyer@acme.dev</code>, <code>buyer@bharat.dev</code></td><td>customer buyers</td></tr>
+<tr><td><code>sales@precision.dev</code>, <code>planner@precision.dev</code>, <code>sales@deccan.dev</code></td><td>supplier users</td></tr>
+</table>
+<b>Starting data:</b> customers Acme Automotive, Bharat Motors, Sahyadri Motors (CUS-00001); suppliers Precision Castings, Shakti Forgings, Deccan Machining (SUP-00001, already <b>suspended</b>), Vindhya Tools (SUP-00002, <b>pending approval</b>).
+</div>
+
+<div class="box warn">
+<b>Do the sections in order.</b> Section 6 suspends companies and cancels RFQs; that cannot be undone in the app. To start again from the original data, ask Claude to "reset the test data" (about 3 minutes).<br>
+<b>Not testable by clicking</b> (covered by the automated tests, 971 passing): renumbering old company codes (V48; on this fresh system the old demo companies keep codes like ACME-AUTO because they are created after the renumbering runs; it will be checked on a copy of the production data before release), two people acting at the same moment, and huge numbers like 1E+2147483647 sent straight to the API.
+</div>
+
+<div id="tests"></div>
+
+<script>
+const T = [
+['0. Starting point', [
+ ['0.1', 'The app opens and demo data is there', 'management@ergo.dev',
+  ['Sign in.', 'Open Customers & suppliers.'],
+  'The list shows Acme Automotive, Bharat Motors, Sahyadri Motors, Precision Castings, Shakti Forgings, Deccan Machining (Suspended) and Vindhya Tools (Pending approval).'],
+]],
+['1. RFQ prefix and company numbers (slice 1)', [
+ ['1.1', 'New companies get a number automatically', 'management@ergo.dev',
+  ['Look at the Code column of Customers & suppliers.'],
+  'Sahyadri Motors is CUS-00001, Deccan Machining SUP-00001, Vindhya Tools SUP-00002. No two companies share a code.'],
+ ['1.2', 'RFQ prefix is filled from the name', 'admin@ergo.dev',
+  ['Customers & suppliers, add a new customer, name it "Test Tractors", fill only what the form insists on and save it (leave RFQ prefix empty if the form lets you).', 'Open the new company and look at its RFQ prefix (Edit).'],
+  'The company gets the next customer number (CUS-00002) and an RFQ prefix made from its name (e.g. TT). You can change the prefix.'],
+ ['1.3', 'The prefix cannot be wiped by an edit', 'admin@ergo.dev',
+  ['Edit Test Tractors, clear the RFQ prefix field, save.', 'Open Edit again.'],
+  'The old prefix is still there (an empty prefix keeps the current one).'],
+ ['1.4', 'RFQ numbers still use the prefix', 'buyer@acme.dev',
+  ['Open RFQs and look at the numbers.'],
+  'Acme RFQ numbers start with AA- as before; nothing renumbered.'],
+]],
+['2. General and Contacts tabs (slice 2)', [
+ ['2.1', 'General tab shows the new fields', 'management@ergo.dev',
+  ['Open Acme Automotive (click its name), tab General.'],
+  'Business type (OEM), short name, year established, number of employees, industries, full registered address, tax number, main contact with job title.'],
+ ['2.2', 'Contacts tab names a person per role', 'management@ergo.dev',
+  ['Acme Automotive, tab Contacts.'],
+  'Five roles (Commercial, Quality, Accounts, Logistics, Management), each with one person: Amit Verma for Quality, Neha Kulkarni for Logistics, the main contact (Alice Iyer) for the rest.'],
+ ['2.3', 'A role can hold only one person', 'admin@ergo.dev',
+  ['Test Tractors, Contacts, add two further contacts and try to give both the Quality role.'],
+  'Not possible: the form or the save refuses a second person for the same role.'],
+ ['2.4', 'Send for approval refuses and names what is missing', 'admin@ergo.dev',
+  ['Test Tractors (still mostly empty): look at its status cell, then click Send for approval.'],
+  'Status shows "Still needed: ..." listing the missing items by name (e.g. business type, registered address, tax number, main contact job title, certificates, signed NDA). Sending is refused with the same list.'],
+ ['2.5', 'Approve is not offered while something is missing', 'management@ergo.dev',
+  ['Find any company in Pending approval that still has a "Still needed" list (none in the seed; skip if you have none). Otherwise look at Vindhya Tools.'],
+  'Vindhya Tools is complete, so Approve, Ask for info and Reject show. A pending company with gaps shows Ask for info and Reject but no Approve.'],
+ ['2.6', 'A company can correct its own basic details', 'buyer@acme.dev',
+  ['My company, edit the phone number or job title of the main contact, save.', 'Try to empty a required field (e.g. the city) and save.'],
+  'The phone change saves. Emptying a required field is refused.'],
+ ['2.7', 'A company cannot see other companies', 'buyer@acme.dev',
+  ['In the address bar open http://localhost:5173/companies/3 (Bharat Motors).'],
+  'Not found / no access. No data of Bharat appears.'],
+]],
+['3. Process, Quality and Compliance tabs (slice 3)', [
+ ['3.1', 'Supplier tabs are filled', 'management@ergo.dev',
+  ['Open Precision Castings, tabs Process, Quality, Compliance.'],
+  'Process: processes, materials, factory, machines, capacity, subcontracting. Quality: certificates (type, number, issuer, valid until, file), PPAP, quality figures. Compliance: signed NDA and other registrations.'],
+ ['3.2', 'Customers have no supplier-only items', 'management@ergo.dev',
+  ['Open Acme Automotive, tabs Process and Quality.'],
+  'No machines, capacity, PPAP or quality figures asked of a customer; certificates and NDA are there.'],
+ ['3.3', 'Certificate types list', 'admin@ergo.dev',
+  ['Test Tractors, Quality, add a certificate, open the Type list.'],
+  'ISO 9001, IATF 16949, ISO 14001, ISO 45001, ISO 13485, AS9100, NADCAP, ISO 50001.'],
+ ['3.4', 'Expired certificate shows red', 'admin@ergo.dev',
+  ['Add a certificate to Test Tractors with a valid-until date in the past, attach any PDF, save.'],
+  'It is shown in red / marked Expired, and still counts (it disappears from the Still needed list).'],
+ ['3.5', '"None / not available" counts as an answer', 'admin@ergo.dev',
+  ['On Test Tractors (or a new test supplier) tick "none / not available" for certificates, save.', 'Then add a certificate AND keep "none" ticked, save.'],
+  'The first is accepted and certificates leave the Still needed list. The second is refused as contradictory.'],
+ ['3.6', 'Removing a file', 'admin@ergo.dev',
+  ['Remove the certificate file added in 3.4.'],
+  'It is gone from the tab and cannot be downloaded any more.'],
+ ['3.7', 'Files are not in the document Library', 'admin@ergo.dev',
+  ['Open Documents / Library and search for the certificate or NDA file names.'],
+  'Registration files do not appear there.'],
+ ['3.8', 'Quality sees suppliers only', 'quality@ergo.dev',
+  ['Open Precision Castings, then Acme Automotive.'],
+  'Precision: Process, Quality and Compliance tabs visible. Acme: those tabs are not shown. Financial is never shown.'],
+ ['3.9', 'Customers and suppliers never see these tabs', 'sales@precision.dev',
+  ['My company.'],
+  'General and Contacts only. No Process, Quality, Compliance or Financial tab.'],
+]],
+['4. Financial tab (slice 4)', [
+ ['4.1', 'Management sees Financial everywhere', 'management@ergo.dev',
+  ['Open Acme, Precision, Sahyadri, Deccan, Vindhya, tab Financial.'],
+  'All five show the financial data: turnover for 3 years with currency, payment terms; customers also credit limit, credit period, business model; suppliers also main customers with share and product liability insurance.'],
+ ['4.2', 'The person who registered the company sees it, other ERGO users do not', 'admin@ergo.dev',
+  ['Open Sahyadri Motors and Deccan Machining, tab Financial.', 'Open Acme Automotive and Precision Castings.'],
+  'Sahyadri and Deccan (admin registered them): Financial visible. Acme and Precision: no Financial tab.'],
+ ['4.3', 'Same rule for the RFQ user', 'rfq@ergo.dev',
+  ['Open Vindhya Tools (rfq registered it), then Sahyadri Motors.'],
+  'Vindhya: Financial visible. Sahyadri: no Financial tab.'],
+ ['4.4', 'KAM, Quality, OFP never see Financial', 'kam@ergo.dev, quality@ergo.dev',
+  ['Open any company they can open.'],
+  'No Financial tab.'],
+ ['4.5', 'Money always has a currency', 'admin@ergo.dev',
+  ['Test Tractors, Financial, enter a turnover amount without picking a currency, save.'],
+  'Refused until a currency is chosen.'],
+ ['4.6', 'Whoever filled financial data cannot approve the company', 'admin@ergo.dev then management@ergo.dev',
+  ['Admin: open Test Tractors, Financial, enter a turnover (with currency), save; fill the rest so nothing is missing and Send for approval.', 'Management: open Test Tractors.'],
+  'Management sees Approve (Management did not enter its financial data). If Management had edited its financial data, Approve would not be offered to Management. Skip if Test Tractors cannot be completed.'],
+ ['4.7', 'Not visible in "Login as"', 'admin@ergo.dev',
+  ['Admin, Users, Login as management@ergo.dev (give a reason).', 'Open Acme, tab Financial.'],
+  'No financial data in the Login-as view. (Also see 5.5: Management gets an alert about this Login as.)'],
+]],
+['5. Management alerts and other fixes (2-3 Dec)', [
+ ['5.1', 'Management is told when Admin changes a Manager account', 'admin@ergo.dev then management@ergo.dev',
+  ['Admin: Users, reset the password of management@ergo.dev (note the temporary password).', 'Sign in as management with the temporary password and set ErgoDev#2026 again; open the bell.'],
+  'A notice says an ERGO Admin changed or viewed a Management account, naming the admin and what was done.'],
+ ['5.2', 'Login as a Manager is announced', 'admin@ergo.dev then management@ergo.dev',
+  ['Admin: Users, Login as Mohan Management with the reason "checklist test", then leave the view.', 'Sign in as management, open the bell.'],
+  'A notice with the admin\'s name and the reason "checklist test".'],
+ ['5.3', 'Login as anyone else tells nobody', 'admin@ergo.dev then management@ergo.dev',
+  ['Admin: Login as buyer@acme.dev, leave.', 'Management: bell.'],
+  'No new notice for this one.'],
+ ['5.4', 'Decisions are refused in Login as', 'admin@ergo.dev',
+  ['Login as Mohan Management, open Vindhya Tools.'],
+  'No Approve / Suspend works in the view (button absent or refused).'],
+]],
+['6. Suspension (slices 5 and 6) - changes data, do in order', [
+ ['6.1', 'Only Management can suspend', 'admin@ergo.dev, kam@ergo.dev',
+  ['Open Customers & suppliers and look at the buttons of Bharat Motors.'],
+  'No Suspend button for Admin or KAM. (Management has one.)'],
+ ['6.2', 'Lift a suspension needs a reason', 'management@ergo.dev',
+  ['Suppliers, tab Suspended: Deccan Machining with its reason shown. Click Lift suspension, try with an empty reason, then with "checklist: lifted".'],
+  'Empty reason refused. With a reason Deccan becomes Active; the Suspended badge disappears; ERGO gets a "suspension lifted" notice.'],
+ ['6.3', 'Preview before suspending a supplier', 'management@ergo.dev',
+  ['Precision Castings, click Suspend (do not confirm yet), read the dialog.'],
+  'Dialog: "If suspended now: 1 quotation waiting for the customer withdrawn; 4 supplier quotes taken back", plus a warning that this cannot be undone. Reason is required.'],
+ ['6.4', 'Suspend the supplier', 'management@ergo.dev',
+  ['Enter the reason "checklist: quality audit failed", confirm.'],
+  'Precision shows Suspended with the reason. Bell: per affected RFQ a notice for ERGO, and a company-suspended notice with the counts.'],
+ ['6.5', 'Customer sees a withdrawn quotation, never why', 'buyer@acme.dev',
+  ['RFQs / Quotations: open RFQ AA-2026-007 (its quotation was on hold, waiting for your answer).', 'Check the bell.'],
+  'Shown as "Withdrawn by ERGO", a revised quotation will follow. No supplier name, no word "suspend", no reason, no Accept/Reject buttons.'],
+ ['6.6', 'Supplier can still sign in; its quotes are gone; nothing new', 'sales@precision.dev',
+  ['Sign in. Open the quote list.'],
+  'Sign-in works. The 4 undecided quotes are no longer open for it. It is not told about the suspension reason.'],
+ ['6.7', 'Running work goes on with the suspended supplier', 'planner@precision.dev',
+  ['Open the OFP project of part ACM-KNUCKLE-01 (Acme / Precision, in execution) and update or complete a step assigned to Precision.'],
+  'The update is accepted: running orders continue.'],
+ ['6.8', 'No new work with the suspended supplier', 'rfq@ergo.dev (RFQ role)',
+  ['Take an Acme RFQ that is open and try to send a part to Precision Castings.'],
+  'Precision is not offered, or the send is refused saying the supplier is suspended.'],
+ ['6.9', 'Other suppliers\' lines are back for reissue', 'rfq@ergo.dev (RFQ role) or kam@ergo.dev',
+  ['Open RFQ AA-2026-007.'],
+  'The other suppliers\' parts are back as selected, so ERGO can issue a new quotation without Precision.'],
+ ['6.10', 'Preview before suspending a customer', 'management@ergo.dev',
+  ['Bharat Motors, Suspend, read the dialog.'],
+  '"If suspended now: 4 RFQs cancelled." Then confirm with the reason "checklist: payment overdue".'],
+ ['6.11', 'Suspended customer can sign in but start nothing new', 'buyer@bharat.dev',
+  ['Sign in. Open RFQs.', 'Open one of the cancelled RFQs and look for Clone / Submit.'],
+  'Sign-in works. BM-2026-001 (draft), -002, -003 and -004 show Cancelled; -005 (declined) and -006 (approved) are unchanged. No "New RFQ" button. No Clone or Submit. The reason is not shown.'],
+ ['6.12', 'Audit trail carries the reason', 'management@ergo.dev',
+  ['Open the history / audit of one cancelled Bharat RFQ.'],
+  'Status change to Cancelled with the reason "The customer was suspended" (Management\'s own words stay on the company only).'],
+ ['6.13', 'Lifting restores nothing but allows new work', 'management@ergo.dev then buyer@bharat.dev',
+  ['Management: Lift suspension on Bharat with a reason.', 'Buyer: sign out and in again, open RFQs.'],
+  'The 4 RFQs stay Cancelled. "New RFQ" is back; Clone works on a cancelled RFQ.'],
+ ['6.14', 'Suspended company: no new users', 'management@ergo.dev or admin@ergo.dev',
+  ['Precision is still suspended: try Add user on it.'],
+  'Add user is not offered or is refused.'],
+ ['6.15', 'Suppliers page tabs', 'management@ergo.dev',
+  ['Suppliers page, tab Suspended.'],
+  'Precision Castings listed with its reason; Deccan no longer there.'],
+]],
+]
+
+const KEY = 'ergo-checklist-slices-0-6'
+const state = JSON.parse(localStorage.getItem(KEY) || '{}')
+const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); count() }
+const el = (tag, attrs = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, attrs); e.append(...kids); return e }
+const root = document.getElementById('tests')
+for (const [section, tests] of T) {
+  root.append(el('h2', { textContent: section }))
+  for (const [id, title, who, steps, expected] of tests) {
+    const s = state[id] ||= { r: '', n: '' }
+    const card = el('div', { className: 't ' + s.r })
+    const note = el('input', { placeholder: 'What did you see? (needed on Fail)', value: s.n })
+    note.oninput = () => { s.n = note.value; save() }
+    const buttons = ['pass', 'fail', 'skip'].map((r) => {
+      const b = el('button', { textContent: r[0].toUpperCase() + r.slice(1), className: s.r === r ? 'on' : '' })
+      b.dataset.r = r
+      b.onclick = () => { s.r = s.r === r ? '' : r; card.className = 't ' + s.r; buttons.forEach((x) => x.className = x.dataset.r === s.r ? 'on' : ''); save() }
+      return b
+    })
+    card.append(
+      el('h3', { textContent: `${id}  ${title}` }),
+      el('div', { className: 'who', textContent: 'Sign in as: ' + who }),
+      el('ol', {}, ...steps.map((x) => el('li', { textContent: x }))),
+      el('div', { className: 'exp', innerHTML: '<b>Expected:</b> ' }, expected),
+      el('div', { className: 'res' }, ...buttons, note))
+    root.append(card)
+  }
+}
+function count() {
+  const all = T.flatMap(([, t]) => t.map(([id]) => state[id]?.r || ''))
+  const n = (r) => all.filter((x) => x === r).length
+  document.getElementById('count').textContent = `${all.length} tests: ${n('pass')} pass, ${n('fail')} fail, ${n('skip')} skip, ${n('')} not done`
+}
+count()
+document.getElementById('copy').onclick = () => {
+  const lines = T.flatMap(([, t]) => t.map(([id, title]) => `${id} ${(state[id]?.r || 'not done').toUpperCase()}  ${title}${state[id]?.n ? '  -- ' + state[id].n : ''}`))
+  navigator.clipboard.writeText(lines.join('\n')).then(() => alert('Results copied. Paste them to Claude.'))
+}
+document.getElementById('clear').onclick = () => { if (confirm('Clear every result?')) { localStorage.removeItem(KEY); location.reload() } }
+</script>
+</body>
+</html>

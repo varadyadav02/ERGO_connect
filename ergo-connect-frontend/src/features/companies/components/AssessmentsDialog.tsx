@@ -21,6 +21,7 @@ import {
 } from '@mui/material'
 import { useState, type FormEvent } from 'react'
 import { problemMessage } from '../../../shared/problem'
+import { formatDate, formatDateTime } from '@/utils/date'
 import type { Company } from '../companiesApi'
 import {
   AUDIT_TYPE_LABELS,
@@ -118,7 +119,7 @@ export function AssessmentsDialog({ company, onClose }: { company: Company; onCl
             <TableBody>
               {data.items.map((a) => (
                 <TableRow key={a.id}>
-                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{a.assessmentDate}</TableCell>
+                  <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDate(a.assessmentDate)}</TableCell>
                   <TableCell>
                     {audit ? (
                       <>
@@ -153,7 +154,7 @@ export function AssessmentsDialog({ company, onClose }: { company: Company; onCl
                     {a.createdBy}
                     <br />
                     <Typography variant="caption" color="text.secondary">
-                      {new Date(a.createdAt).toLocaleString()}
+                      {formatDateTime(a.createdAt)}
                     </Typography>
                   </TableCell>
                 </TableRow>

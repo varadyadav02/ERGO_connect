@@ -61,7 +61,7 @@ public final class RfqDtos {
 	}
 
 	/** {@code itemIds}: the parts a file is shared with suppliers for (required for SUPPLIER and ALL). */
-	public record VisibilityForm(@NotNull Visibility visibility, Set<Long> itemIds) {
+	public record VisibilityForm(@NotNull Visibility visibility, @Size(max = 500) Set<Long> itemIds) {
 	}
 
 	/** Buttons the caller may use now, computed by the same rules that enforce them. */

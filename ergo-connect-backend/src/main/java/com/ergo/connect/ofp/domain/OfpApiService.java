@@ -181,10 +181,10 @@ class OfpApiService implements OfpApi {
 				List<Order> supplierOrders = e.getValue();
 				int open = (int) supplierOrders.stream().filter(o -> o.currentStatus != CLOSED).count();
 				List<Order> dispatched = supplierOrders.stream().filter(o -> o.actualDispatchDate != null).toList();
-				int onTime = (int) dispatched.stream()
-					.filter(o -> o.committedDispatchDate != null && !o.actualDispatchDate.isAfter(o.committedDispatchDate))
-					.count();
-				return new SupplierPerformance(supplierId, name(suppliers, supplierId), open, dispatched.size(), onTime);
+				// judged only against a committed date: an order without one is neither on time nor late (DT-017)
+				List<Order> dated = dispatched.stream().filter(o -> o.committedDispatchDate != null).toList();
+				int onTime = (int) dated.stream().filter(o -> !o.actualDispatchDate.isAfter(o.committedDispatchDate)).count();
+				return new SupplierPerformance(supplierId, name(suppliers, supplierId), open, dispatched.size(), dated.size(), onTime);
 			})
 			.toList();
 	}
