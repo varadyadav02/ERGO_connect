@@ -10,3 +10,11 @@ FROM users u
 WHERE u.user_id <= 20
 ORDER BY u.user_id
 ON CONFLICT DO NOTHING;
+
+-- A token is accepted only when its role is its session's role (DT-022), so the two people the seeder acts as in a
+-- second role get a session for that role too: session_id = 1000 + user_id (matches `sid` in lib.mjs).
+INSERT INTO user_sessions (session_id, user_id, token_hash, active_role_code, expires_at) OVERRIDING SYSTEM VALUE
+SELECT 1000 + v.user_id, v.user_id, encode(sha256(('seed-session-' || (1000 + v.user_id))::bytea), 'hex'), v.role_code,
+       now() + interval '30 days'
+FROM (VALUES (3, 'ERGO_RFQ'), (6, 'CUSTOMER_RFQ')) v(user_id, role_code)
+ON CONFLICT DO NOTHING;

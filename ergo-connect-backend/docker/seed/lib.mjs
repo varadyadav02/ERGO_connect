@@ -10,11 +10,11 @@ const SECRET = process.env.SEED_JWT_SECRET ?? 'dev-only-jwt-secret-never-use-out
 export const PERSONA = {
   admin: { id: 1, cid: 1, ctype: 'ERGO', role: 'ERGO_ADMIN' },
   mgmt: { id: 2, cid: 1, ctype: 'ERGO', role: 'ERGO_MANAGEMENT' },
-  rfq: { id: 3, cid: 1, ctype: 'ERGO', role: 'ERGO_RFQ' },
+  rfq: { id: 3, sid: 1003, cid: 1, ctype: 'ERGO', role: 'ERGO_RFQ' },
   npd: { id: 3, cid: 1, ctype: 'ERGO', role: 'ERGO_NPD' }, // rfq@ergo.dev holds both roles
   quality: { id: 4, cid: 1, ctype: 'ERGO', role: 'ERGO_QUALITY' },
   kam: { id: 5, cid: 1, ctype: 'ERGO', role: 'ERGO_KAM' },
-  acmeBuyer: { id: 6, cid: 2, ctype: 'CUSTOMER', role: 'CUSTOMER_RFQ' },
+  acmeBuyer: { id: 6, sid: 1006, cid: 2, ctype: 'CUSTOMER', role: 'CUSTOMER_RFQ' },
   acmeQc: { id: 6, cid: 2, ctype: 'CUSTOMER', role: 'CUSTOMER_QUALITY' },
   bharatBuyer: { id: 7, cid: 3, ctype: 'CUSTOMER', role: 'CUSTOMER_RFQ' },
   precision: { id: 8, cid: 4, ctype: 'SUPPLIER', role: 'SUPPLIER_RFQ' },
@@ -35,7 +35,7 @@ export const PERSONA = {
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 export function token(p) {
   const now = Math.floor(Date.now() / 1000)
-  const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ iss: 'ergo-connect', sub: String(p.id), cid: p.cid, ctype: p.ctype, role: p.role, sid: p.id, pwc: false, iat: now, exp: now + 7200 })}`
+  const body = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ iss: 'ergo-connect', sub: String(p.id), cid: p.cid, ctype: p.ctype, role: p.role, sid: p.sid ?? p.id, pwc: false, iat: now, exp: now + 7200 })}`
   return `${body}.${createHmac('sha256', SECRET).update(body).digest('base64url')}`
 }
 

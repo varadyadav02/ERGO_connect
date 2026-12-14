@@ -1,0 +1,95 @@
+# Local clone of production (docker-compose.micro-prod.yml) for retesting a release: same prod profile, memory limits,
+# Caddyfile and nginx, but built from this checkout, with its own Postgres in place of Neon and a mail catcher in place
+# of SMTP. It holds a copy of REAL production data: ports listen on 127.0.0.1 only, and the backend has no route to the
+# internet, so it can neither mail real people nor reach the real database. Start it with ./up.sh, remove it with
+# `docker compose down -v`.
+#   App:  https://ergo.localhost   (self-signed certificate: accept the warning, do not install it)
+#   Mail: http://127.0.0.1:8025
+name: ergo-clone
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: clone
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      retries: 30
+    volumes: [pgdata:/var/lib/postgresql/data]
+    networks: [data]
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--maxmemory", "24mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    networks: [data]
+    mem_limit: 48m
+
+  mail:
+    image: axllent/mailpit:v1.27
+    ports: ["127.0.0.1:8025:8025"]
+    networks: [data, public]
+
+  backend:
+    build: ../../ergo-connect-backend
+    image: ergo-backend:clone
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_URL: jdbc:postgresql://postgres:5432/ergo_connect
+      DB_USERNAME: ergo_app
+      DB_PASSWORD: clone
+      SPRING_FLYWAY_USER: ergo_owner
+      SPRING_FLYWAY_PASSWORD: clone
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "5"
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: local-clone-only-not-a-secret-0123456789abcdef
+      CORS_ALLOWED_ORIGINS: https://ergo.localhost
+      FRONTEND_BASE_URL: https://ergo.localhost
+      MAIL_HOST: mail
+      MAIL_PORT: "1025"
+      MAIL_USERNAME: clone
+      MAIL_PASSWORD: clone
+      MAIL_FROM: clone@ergo-connect.invalid
+      # The catcher speaks plain SMTP; production requires STARTTLS.
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: "false"
+      ERGO_STORAGE_TYPE: postgres
+      ERGO_CLAMAV_ENABLED: "false"
+      ERGO_CLAMAV_UNSCANNED_UPLOADS_ACCEPTED: "true"
+      SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE: 25MB
+      SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE: 26MB
+      ERGO_SECURITY_UPLOAD_RATE_LIMIT_MAX_ATTEMPTS: "10"
+      ERGO_SECURITY_ADMIN_2FA_REQUIRED: "false"
+      JAVA_TOOL_OPTIONS: -Xmx350m -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC -Xss512k -XX:+ExitOnOutOfMemoryError
+    networks: [data, edge]
+    mem_limit: 700m
+    depends_on: [postgres, redis, mail]
+
+  frontend:
+    build: ../../ergo-connect-frontend
+    image: ergo-frontend:clone
+    networks: [edge]
+    mem_limit: 48m
+    depends_on: [backend]
+
+  caddy:
+    image: caddy:2-alpine
+    ports: ["127.0.0.1:443:443"]
+    environment:
+      DOMAIN: ergo.localhost
+    volumes:
+      - ../Caddyfile:/etc/caddy/Caddyfile:ro
+    networks: [edge, public]
+    mem_limit: 64m
+    depends_on: [frontend]
+
+networks:
+  data:
+    internal: true
+  edge:
+    internal: true
+  public: {}
+
+volumes:
+  pgdata:
