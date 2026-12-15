@@ -28,7 +28,8 @@ export function ValidationPanel({ npd }: { npd: NpdView }) {
   const canSubmit = npd.actions.includes('SUBMIT_VALIDATION')
   const canDecide = npd.actions.includes('DECIDE_VALIDATION')
   const reachedFinalStage = NPD_STAGE_ORDER.indexOf(npd.stage) >= NPD_STAGE_ORDER.indexOf('FINAL_SAMPLE_READINESS')
-  if (!reachedFinalStage && v.decisions.length === 0 && !canSubmit && !canDecide) return null
+  // the warnings show from the start, while there is still time to add the missing people
+  if (!reachedFinalStage && v.decisions.length === 0 && !canSubmit && !canDecide && v.warnings.length === 0) return null
   const status = VALIDATION_STATUS[v.status]
   // The rejection form asks for the development stage to return to only in the quality validation (not the customer's review).
   const customerPhase = v.status === 'IN_CUSTOMER_REVIEW'
@@ -85,6 +86,11 @@ export function ValidationPanel({ npd }: { npd: NpdView }) {
         <Typography variant="body2" color="text.secondary">
           {hint(npd)}
         </Typography>
+        {v.warnings.map((w) => (
+          <Alert key={w} severity="warning">
+            {w}
+          </Alert>
+        ))}
         {v.decisions.length > 0 && <History decisions={v.decisions} />}
       </Stack>
 

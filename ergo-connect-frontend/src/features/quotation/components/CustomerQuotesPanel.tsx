@@ -107,6 +107,12 @@ function SentQuotation({ quotation }: { quotation: CustomerQuoteView }) {
             </Typography>
           )
         )}
+        {/* the approving role may reject but not approve: the server found the quotation past its validity date */}
+        {quotation.actions.includes('DECLINE') && !quotation.actions.includes('APPROVE') && (
+            <Typography color="text.secondary">
+              This quotation is past its validity date and can no longer be approved. Request a correction to get an updated one from ERGO.
+            </Typography>
+          )}
         {quotation.actions.length > 0 && (
           <Stack direction="row" spacing={1}>
             {quotation.actions.includes('APPROVE') && (

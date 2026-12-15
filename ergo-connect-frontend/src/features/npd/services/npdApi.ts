@@ -99,6 +99,8 @@ export interface ValidationView {
   status: ValidationStatus
   round: number
   decisions: ValidationDecisionView[]
+  /** ERGO only (empty for others): people the loop needs that the supplier or customer lacks */
+  warnings: string[]
 }
 
 /** A rejection needs a comment; Supplier Quality and ERGO Quality also say which development stage the project goes back to. */
@@ -172,12 +174,14 @@ export interface NpdOwnProjectRow {
   delayDays: number | null
 }
 
-/** Full replace of these 4 fields (not a patch): resend current values for anything unchanged. */
+/** Full replace of the first 4 fields (not a patch): resend current values for anything unchanged.
+ * `qualityOwnerUserId` null keeps the current quality owner. */
 export interface NpdProjectForm {
   ownerUserId: number | null
   riskLevel: RiskLevel | null
   targetSampleDate: string | null
   actualSampleSubmissionDate: string | null
+  qualityOwnerUserId: number | null
 }
 
 /** Create/edit an activity, ERGO Admin/NPD only. `status` must never be BLOCKED here — the backend 422s (block/

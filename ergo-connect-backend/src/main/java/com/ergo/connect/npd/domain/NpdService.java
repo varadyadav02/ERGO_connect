@@ -543,6 +543,18 @@ public class NpdService {
 				throw ApiException.unprocessable("The NPD project owner must be an ERGO user");
 			}
 		}
+		if (form.qualityOwnerUserId() != null && !form.qualityOwnerUserId().equals(project.qualityOwnerUserId)) {
+			// the person who validates for ERGO: an active ERGO Quality user (e.g. when the assigned one leaves)
+			UserRef quality = directory.activeUsersOf(me.companyId()).stream()
+				.filter(u -> u.id() == form.qualityOwnerUserId()).findFirst().orElse(null);
+			if (quality == null || !directory.rolesOf(List.of(quality.id())).getOrDefault(quality.id(), Set.of())
+				.contains(Role.ERGO_QUALITY)) {
+				throw ApiException.unprocessable("The quality owner must be an active ERGO Quality user");
+			}
+			project.qualityOwnerUserId = quality.id();
+			notifier.send(NotificationKind.NPD_PROJECT_ASSIGNED, "npd", project.id, project.npdNumber,
+					"Part " + project.partNumber, Recipients.users(Set.of(quality.id())));
+		}
 		project.ownerUserId = form.ownerUserId();
 		project.riskLevel = form.riskLevel();
 		project.targetSampleDate = form.targetSampleDate();
@@ -1508,7 +1520,36 @@ public class NpdService {
 		// the customer's round counts the customer's own rejections: the supplier-side rounds are not its business
 		int round = customer ? 1 + (int) rows.stream().filter(d -> d.party.side() == CompanyType.CUSTOMER
 				&& d.decision == NpdValidationDecision.Decision.REJECTED).count() : p.validationRound;
-		return new ValidationView(status, round, views);
+		return new ValidationView(status, round, views, me.companyType() == CompanyType.ERGO ? missingPeople(p) : List.of());
+	}
+
+	/** The validation loop needs two Supplier Quality users (one submits, a colleague validates) and one Customer NPD and
+	 * one Customer Quality user; without them the project cannot pass the final stages and nobody else can stand in. */
+	private List<String> missingPeople(NpdProject p) {
+		if (p.stage == NpdStage.CLOSED || p.validationStatus == ValidationStatus.CUSTOMER_APPROVED) {
+			return List.of();
+		}
+		List<String> warnings = new ArrayList<>();
+		long supplierQuality = rolesOfActiveUsers(p.supplierCompanyId).stream().filter(r -> r.contains(SUPPLIER_QUALITY)).count();
+		if (supplierQuality < 2) {
+			warnings.add("The supplier has %d active Supplier Quality user%s. Validation needs two: one submits and a colleague "
+				.formatted(supplierQuality, supplierQuality == 1 ? "" : "s") + "approves. Ask ERGO Admin to add one.");
+		}
+		List<Set<Role>> customer = rolesOfActiveUsers(p.customerCompanyId);
+		for (Role role : List.of(CUSTOMER_NPD, CUSTOMER_QUALITY)) {
+			if (customer.stream().noneMatch(r -> r.contains(role))) {
+				warnings.add("The customer has no active %s user, who must approve the final sample. Ask ERGO Admin to add one."
+					.formatted(role == CUSTOMER_NPD ? "Customer NPD" : "Customer Quality"));
+			}
+		}
+		return warnings;
+	}
+
+	/** The roles of each active user of the company. */
+	private List<Set<Role>> rolesOfActiveUsers(long companyId) {
+		List<UserRef> people = directory.activeUsersOf(companyId);
+		Map<Long, Set<Role>> roles = directory.rolesOf(people.stream().map(UserRef::id).toList());
+		return people.stream().map(u -> roles.getOrDefault(u.id(), Set.of())).toList();
 	}
 
 	/** A customer's or supplier's own issues/risks: owned by their own company only. Deliberately NOT unioned with

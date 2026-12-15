@@ -256,6 +256,10 @@ public class CustomerQuoteService {
 		if (quote.responseStatus == ResponseStatus.ON_HOLD && form.response() == CustomerResponse.ON_HOLD) {
 			throw ApiException.conflict("This quotation is already on hold");
 		}
+		if (form.response() == CustomerResponse.APPROVED && expired(quote)) {
+			throw ApiException.conflict("This quotation is past its validity date and can no longer be approved. "
+					+ "Request a correction to get an updated quotation from ERGO, or reject it.");
+		}
 		if (form.response() != CustomerResponse.REVISION_REQUESTED
 				&& !ModuleAccess.canApprove(me.role(), Module.QUOTATION)) {
 			throw ApiException.forbidden("Only the customer's approving role can approve, reject or hold a quotation; "
@@ -348,7 +352,17 @@ public class CustomerQuoteService {
 		if (quote.responseStatus == ResponseStatus.ON_HOLD) {
 			all.remove(CustomerQuoteAction.PUT_ON_HOLD); // already on hold: only a final answer remains
 		}
+		if (expired(quote)) {
+			all.remove(CustomerQuoteAction.APPROVE);
+		}
 		return all;
+	}
+
+	/** A line of the quotation is past ERGO's validity date: its prices no longer bind ERGO. */
+	private boolean expired(CustomerQuote quote) {
+		LocalDate today = LocalDate.now();
+		return content(quote).lines().stream().anyMatch(l -> l.ergoQuote() != null // quotations migrated by V33 may lack it
+				&& l.ergoQuote().validityDate() != null && l.ergoQuote().validityDate().isBefore(today));
 	}
 
 	private CustomerQuoteContent content(CustomerQuote quote) {

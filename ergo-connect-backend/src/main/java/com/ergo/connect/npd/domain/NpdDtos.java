@@ -63,8 +63,10 @@ public final class NpdDtos {
 			Instant at, NpdStage returnStage) {
 	}
 
-	/** Where the project is in the loop, and what has been decided so far, as far as the caller may know. */
-	public record ValidationView(ValidationStatus status, int round, List<ValidationDecisionView> decisions) {
+	/** Where the project is in the loop, and what has been decided so far, as far as the caller may know.
+	 * {@code warnings} (ERGO only, else empty): people the loop needs that the supplier or customer does not have. */
+	public record ValidationView(ValidationStatus status, int round, List<ValidationDecisionView> decisions,
+			List<String> warnings) {
 	}
 
 	/** Approve or reject as the caller's own party. A rejection needs a comment; Supplier Quality and ERGO Quality
@@ -105,9 +107,10 @@ public final class NpdDtos {
 
 	/** Owner reassignment, risk level and sample dates — ERGO Admin/NPD project-header fields, edited outside the
 	 * activity list. A full replace of these four fields, not a patch: resend the current value for anything you
-	 * don't want to change (a field left off, e.g. via the raw API, clears it, it is not left alone). */
+	 * don't want to change (a field left off, e.g. via the raw API, clears it, it is not left alone). The exception is
+	 * {@code qualityOwnerUserId}: a project always has an ERGO Quality owner, so null keeps the current one. */
 	public record NpdProjectForm(Long ownerUserId, RiskLevel riskLevel, LocalDate targetSampleDate,
-			LocalDate actualSampleSubmissionDate) {
+			LocalDate actualSampleSubmissionDate, Long qualityOwnerUserId) {
 	}
 
 	/** Create and edit an activity, ERGO Admin/NPD only. {@code ownerOrganizationType}/{@code ownerCompanyId} say

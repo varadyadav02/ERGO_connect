@@ -341,6 +341,47 @@ class NpdTests {
 			.andExpect(jsonPath("$.items[?(@.id == " + projectId + ")].riskLevel", contains("HIGH")));
 	}
 
+	/** The quality owner the KAM assigned can be replaced (someone leaves), only by an active ERGO Quality user; leaving
+	 * it out keeps the current one. */
+	@Test
+	void theQualityOwnerCanBeReplacedByAnotherErgoQualityUser() throws Exception {
+		long projectId = convert(approvedRfq(buyerA, "90"));
+		String keep = "{\"ownerUserId\": %d, \"qualityOwnerUserId\": %s}";
+
+		for (long notQuality : List.of(ergoNpd.userId(), npdCustomerA.userId(), 999999999L)) {
+			call(put("/api/npd/{id}", projectId), ergoNpd, keep.formatted(ergoNpd.userId(), notQuality))
+				.andExpect(status().isUnprocessableContent());
+		}
+		Login newQuality = users.login(ergoNpd.companyId(), "ERGO_QUALITY");
+		call(put("/api/npd/{id}", projectId), ergoNpd, keep.formatted(ergoNpd.userId(), newQuality.userId()))
+			.andExpect(jsonPath("$.qualityOwnerUserId").value(newQuality.userId()));
+		call(put("/api/npd/{id}", projectId), ergoNpd, "{\"ownerUserId\": %d, \"riskLevel\": \"LOW\"}".formatted(ergoNpd.userId()))
+			.andExpect(jsonPath("$.riskLevel").value("LOW"))
+			.andExpect(jsonPath("$.qualityOwnerUserId").value(newQuality.userId()));
+		call(put("/api/npd/{id}", projectId), ergoRfq, keep.formatted(ergoNpd.userId(), ergoQuality.userId()))
+			.andExpect(status().isForbidden());
+	}
+
+	/** Validation needs two Supplier Quality users and one Customer NPD and Customer Quality user; ERGO is warned while
+	 * any is missing, the customer and supplier never see it. */
+	@Test
+	void ergoIsWarnedWhenTheSupplierOrCustomerLacksThePeopleTheValidationNeeds() throws Exception {
+		long projectId = convert(approvedRfq(buyerA, "90"));
+
+		call(get("/api/npd/{id}", projectId), ergoNpd, null)
+			.andExpect(jsonPath("$.validation.warnings", hasItem(containsString("0 active Supplier Quality users"))))
+			.andExpect(jsonPath("$.validation.warnings", hasItem(containsString("no active Customer Quality user"))))
+			.andExpect(jsonPath("$.validation.warnings", not(hasItem(containsString("Customer NPD")))));
+		call(get("/api/npd/{id}", projectId), npdCustomerA, null).andExpect(jsonPath("$.validation.warnings", hasSize(0)));
+
+		users.login(supplier, "SUPPLIER_QUALITY");
+		users.login(customerA, "CUSTOMER_QUALITY");
+		call(get("/api/npd/{id}", projectId), ergoNpd, null)
+			.andExpect(jsonPath("$.validation.warnings", contains(containsString("1 active Supplier Quality user."))));
+		users.login(supplier, "SUPPLIER_QUALITY");
+		call(get("/api/npd/{id}", projectId), ergoNpd, null).andExpect(jsonPath("$.validation.warnings", hasSize(0)));
+	}
+
 	// ---------------------------------------------------------------- Phase 3b
 
 	@Test

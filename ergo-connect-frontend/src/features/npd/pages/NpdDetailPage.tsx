@@ -321,6 +321,7 @@ function ProjectEditDialog({ npd, ergoUsers, usersLoading, onClose }: { npd: Erg
 
 function ProjectEditForm({ npd, ergoUsers, onClose }: { npd: ErgoNpdView; ergoUsers: User[]; onClose: () => void }) {
   const [ownerUserId, setOwnerUserId] = useState(() => text(npd.ownerUserId))
+  const [qualityOwnerUserId, setQualityOwnerUserId] = useState(() => text(npd.qualityOwnerUserId))
   const [riskLevel, setRiskLevel] = useState<RiskLevel | ''>(npd.riskLevel ?? '')
   const [targetSampleDate, setTargetSampleDate] = useState(text(npd.targetSampleDate))
   const [actualSampleSubmissionDate, setActualSampleSubmissionDate] = useState(text(npd.actualSampleSubmissionDate))
@@ -335,6 +336,7 @@ function ProjectEditForm({ npd, ergoUsers, onClose }: { npd: ErgoNpdView; ergoUs
           riskLevel: (riskLevel || null) as RiskLevel | null,
           targetSampleDate: str(targetSampleDate),
           actualSampleSubmissionDate: str(actualSampleSubmissionDate),
+          qualityOwnerUserId: num(qualityOwnerUserId),
         },
       }).unwrap()
       onClose()
@@ -351,6 +353,16 @@ function ProjectEditForm({ npd, ergoUsers, onClose }: { npd: ErgoNpdView; ergoUs
           {/* NPD project owner is an ERGO-internal responsibility (backend rejects any other company). */}
           {ergoUsers
             .filter((u) => u.companyType === 'ERGO')
+            .map((u) => (
+              <MenuItem key={u.id} value={String(u.id)}>
+                {u.firstName} {u.lastName}
+              </MenuItem>
+            ))}
+        </TextField>
+        <TextField select label="ERGO Quality owner" value={qualityOwnerUserId} onChange={(e) => setQualityOwnerUserId(e.target.value)}>
+          {/* who validates for ERGO; the backend accepts only an active ERGO Quality user */}
+          {ergoUsers
+            .filter((u) => u.companyType === 'ERGO' && u.active && (u.roles.includes('ERGO_QUALITY') || String(u.id) === qualityOwnerUserId))
             .map((u) => (
               <MenuItem key={u.id} value={String(u.id)}>
                 {u.firstName} {u.lastName}

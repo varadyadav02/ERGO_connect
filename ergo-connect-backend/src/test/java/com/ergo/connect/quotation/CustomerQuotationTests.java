@@ -238,6 +238,29 @@ class CustomerQuotationTests {
 			.andExpect(status().isConflict());
 	}
 
+	/** Past ERGO's validity date the prices no longer bind: the customer can ask for a correction or reject, not approve. */
+	@Test
+	void aQuotationPastItsValidityDateCannotBeApproved() throws Exception {
+		long sent = generated();
+		jdbc.execute((org.springframework.jdbc.core.ConnectionCallback<Object>) c -> {
+			try (var s = c.createStatement()) { // the sent quotation is frozen by a trigger: age it behind the trigger's back
+				s.execute("SET session_replication_role = replica");
+				s.execute("UPDATE customer_quote_submissions SET customer_view = jsonb_set(customer_view, "
+						+ "'{lines,0,ergoQuote,validityDate}', '\"" + LocalDate.now().minusDays(1) + "\"') WHERE customer_quote_submission_id = " + sent);
+				s.execute("SET session_replication_role = DEFAULT");
+			}
+			return null;
+		});
+
+		call(get("/api/rfqs/{id}/customer-quotes", rfqId), buyer, null)
+			.andExpect(jsonPath("$.quotations[0].actions", not(hasItem("APPROVE"))))
+			.andExpect(jsonPath("$.quotations[0].actions", hasItem("REQUEST_REVISION")));
+		call(post("/api/customer-quotes/{id}/respond", sent), buyer, answer("APPROVED", "OK"))
+			.andExpect(status().isConflict());
+		call(post("/api/customer-quotes/{id}/respond", sent), buyer, answer("REVISION_REQUESTED", "Please renew the validity"))
+			.andExpect(jsonPath("$.quotations[0].status").value("REVISION_REQUESTED"));
+	}
+
 	@Test
 	void aCorrectionComesBackToErgoWhoRegeneratesTheQuotation() throws Exception {
 		long first = generated();
