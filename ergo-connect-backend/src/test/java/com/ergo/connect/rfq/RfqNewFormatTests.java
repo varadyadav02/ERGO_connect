@@ -1,5 +1,7 @@
 package com.ergo.connect.rfq;
 
+
+import com.ergo.connect.TestFiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
@@ -325,7 +327,7 @@ class RfqNewFormatTests {
 
 	private ResultActions upload(Login user, long id) throws Exception {
 		return mvc.perform(multipart("/api/rfqs/{id}/documents", id)
-			.file(new MockMultipartFile("file", "drawing.pdf", "application/pdf", "pdf".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "drawing.pdf", "application/pdf", TestFiles.content("drawing.pdf", "pdf")))
 			.header(HttpHeaders.AUTHORIZATION, user.bearer()));
 	}
 

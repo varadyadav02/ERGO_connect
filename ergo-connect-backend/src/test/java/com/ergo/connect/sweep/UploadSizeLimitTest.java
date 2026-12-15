@@ -79,7 +79,8 @@ class UploadSizeLimitTest {
 			.header("Authorization", who.bearer())
 			.header("Content-Type", "multipart/form-data; boundary=" + boundary)
 			.POST(BodyPublishers.concat(BodyPublishers.ofString(head, StandardCharsets.UTF_8),
-					BodyPublishers.ofInputStream(() -> zeros(size)), BodyPublishers.ofString(tail, StandardCharsets.UTF_8)))
+					BodyPublishers.ofString("%PDF-1.4\n", StandardCharsets.US_ASCII),
+					BodyPublishers.ofInputStream(() -> zeros(size - 9)), BodyPublishers.ofString(tail, StandardCharsets.UTF_8)))
 			.build();
 		try {
 			return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
@@ -99,11 +100,11 @@ class UploadSizeLimitTest {
 		String count = "SELECT count(*) FROM documents WHERE linked_module = 'rfq' AND linked_record_id = ?";
 
 		int tooBig = upload(rfq, buyer, "toobig.pdf", LIMIT + 1);
-		assertThat(tooBig).as("one byte over 50 MB").isIn(400, 413, 422, 499);
+		assertThat(tooBig).as("one byte over 50 MB").isIn(400, 413, 499);
 		assertThat(jdbc.queryForObject(count, Long.class, rfq)).as("and nothing was stored").isZero();
 
 		int hundred = upload(rfq, buyer, "huge.pdf", 100L * 1024 * 1024);
-		assertThat(hundred).as("a hundred megabytes").isIn(400, 413, 422, 499);
+		assertThat(hundred).as("a hundred megabytes").isIn(400, 413, 499);
 		assertThat(jdbc.queryForObject(count, Long.class, rfq)).isZero();
 
 		int exact = upload(rfq, buyer, "exact.pdf", LIMIT);

@@ -144,7 +144,7 @@ class SideEffectsSweepTests extends WorldSupport {
 			for (var upload : uploads.entrySet()) {
 				int status = mvc.perform(multipart(upload.getKey())
 					.file(new MockMultipartFile(upload.getValue(), "planted.pdf", "application/octet-stream",
-							"%PDF planted".getBytes(StandardCharsets.UTF_8)))
+							"%PDF-1.4 planted".getBytes(StandardCharsets.UTF_8)))
 					.header(HttpHeaders.AUTHORIZATION, person.getValue().bearer())).andReturn().getResponse().getStatus();
 				attempts++;
 				if (status != 403 && status != 404 && status != 422 && status != 409) {

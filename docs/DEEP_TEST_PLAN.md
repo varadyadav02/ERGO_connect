@@ -1,6 +1,6 @@
 # ERGO Connect: deep test plan (every function, every corner)
 
-Written 2026-12-10 on `sprint-5-demo` (eb1e613). **Status: approved 2026-12-10 with the recommended answers** (Playwright yes; prod dump yes, at T10; Critical/High fixed inside each chunk, Medium/Low at the end; JaCoCo yes). **Done: T0 to T13 (see docs/DEEP_TEST_FINDINGS.md; T11 to T13 on 2026-12-11). End batch: DT-001, 003, 015 to 021 closed (DT-020/021 on 2026-12-11 evening); open: DT-006 (owner decision), DT-002 and DT-017 (client questions).**
+Written 2026-12-10 on `sprint-5-demo` (eb1e613). **Status: approved 2026-12-10 with the recommended answers** (Playwright yes; prod dump yes, at T10; Critical/High fixed inside each chunk, Medium/Low at the end; JaCoCo yes). **Done: T0 to T13 (see docs/DEEP_TEST_FINDINGS.md; T11 to T13 on 2026-12-11). End batch: DT-001, 003, 015 to 021 closed (DT-020/021 on 2026-12-11 evening); DT-006 fixed 2026-12-15; open: DT-002 and DT-017 (client questions, written up in "ERGO Connect - Two Questions for ERGO (15 Dec 2026).pdf").**
 
 ## 1. Where we start
 

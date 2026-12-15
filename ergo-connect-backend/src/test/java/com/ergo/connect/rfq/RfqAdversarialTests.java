@@ -1,5 +1,6 @@
 package com.ergo.connect.rfq;
 
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
@@ -319,12 +320,9 @@ class RfqAdversarialTests extends AdversarialSupport {
 		mvc.perform(get("/api/rfqs/{id}/documents/{doc}/content", rfq, upper).header("Authorization", ergoRfq.bearer()))
 			.andExpect(status().isOk()).andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment")))
 			.andExpect(header().string("Cache-Control", org.hamcrest.Matchers.containsString("no-store")));
-		// html disguised by a pdf name is still only ever sent as a download
-		long disguised = JsonPath.<Number>read(upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "page.pdf", "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8))
-			.andExpect(status().isCreated()).andReturn().getResponse().getContentAsString(), "$.id").longValue();
-		mvc.perform(get("/api/rfqs/{id}/documents/{doc}/content", rfq, disguised).header("Authorization", ergoRfq.bearer()))
-			.andExpect(header().string("Content-Type", "application/pdf"))
-			.andExpect(header().string("Content-Disposition", org.hamcrest.Matchers.startsWith("attachment")));
+		// html disguised by a pdf name is refused: its content is not a pdf (DT-006)
+		upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "page.pdf", "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8))
+			.andExpect(status().isUnprocessableContent());
 		// a file can be fetched only through the RFQ it belongs to
 		long other = reviewedRfq("PN-O");
 		call(get("/api/rfqs/{id}/documents/{doc}/content", other, upper), ergoRfq, null).andExpect(status().isNotFound());

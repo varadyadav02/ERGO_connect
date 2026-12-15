@@ -1,5 +1,7 @@
 package com.ergo.connect.rfq;
 
+
+import com.ergo.connect.TestFiles;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -95,7 +97,7 @@ class UploadRateLimitTest {
 	private ResultActions upload(String name) throws Exception {
 		var request = multipart("/api/rfqs/{id}/documents", rfqId)
 			.file(new MockMultipartFile("file", name, "application/octet-stream",
-					(name + " content").getBytes(StandardCharsets.UTF_8)))
+					TestFiles.content(name, (name + " content"))))
 			.header(HttpHeaders.AUTHORIZATION, buyer.bearer());
 		return mvc.perform(request);
 	}

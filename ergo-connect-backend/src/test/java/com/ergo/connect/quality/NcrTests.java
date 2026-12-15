@@ -1,5 +1,7 @@
 package com.ergo.connect.quality;
 
+
+import com.ergo.connect.TestFiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.hasItem;
@@ -321,7 +323,7 @@ class NcrTests {
 		// M1: evidence must be attached and the CAPA action closed before requesting closure - CAPA actions/evidence
 		// freeze once the NCR reaches PENDING_CLOSURE_APPROVAL.
 		mvc.perform(multipart("/api/quality/ncrs/{id}/capa-actions/{capaActionId}/evidence", id, capaActionId)
-			.file(new MockMultipartFile("file", "cert.pdf", "application/pdf", "x".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "cert.pdf", "application/pdf", TestFiles.content("cert.pdf", "x")))
 			.header(HttpHeaders.AUTHORIZATION, supplierXQuality.bearer())).andExpect(status().isOk());
 
 		call(post("/api/quality/ncrs/{id}/capa-actions/{capaActionId}/close", id, capaActionId), supplierXQuality, null)
@@ -477,7 +479,7 @@ class NcrTests {
 			.getContentAsString();
 		long capaActionId = ((Number) JsonPath.read(withCapa, "$.capaActions[0].id")).longValue();
 		mvc.perform(multipart("/api/quality/ncrs/{id}/capa-actions/{capaActionId}/evidence", id, capaActionId)
-			.file(new MockMultipartFile("file", "cert.pdf", "application/pdf", "x".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "cert.pdf", "application/pdf", TestFiles.content("cert.pdf", "x")))
 			.header(HttpHeaders.AUTHORIZATION, ergoQuality.bearer())).andExpect(status().isOk());
 
 		call(post("/api/quality/ncrs/{id}/submit-for-closure", id), supplierXQuality,
@@ -523,7 +525,7 @@ class NcrTests {
 			.getContentAsString();
 		long capaActionId = ((Number) JsonPath.read(withCapa, "$.capaActions[0].id")).longValue();
 		mvc.perform(multipart("/api/quality/ncrs/{id}/capa-actions/{capaActionId}/evidence", id, capaActionId)
-			.file(new MockMultipartFile("file", "cert.pdf", "application/pdf", "x".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "cert.pdf", "application/pdf", TestFiles.content("cert.pdf", "x")))
 			.header(HttpHeaders.AUTHORIZATION, ergoQuality.bearer())).andExpect(status().isOk());
 
 		call(post("/api/quality/ncrs/{id}/submit-for-closure", id), ergoQuality, """
@@ -732,7 +734,7 @@ class NcrTests {
 			.getContentAsString();
 		long capaActionId = ((Number) JsonPath.read(withCapa, "$.capaActions[0].id")).longValue();
 		mvc.perform(multipart("/api/quality/ncrs/{id}/capa-actions/{capaActionId}/evidence", id, capaActionId)
-			.file(new MockMultipartFile("file", "cert.pdf", "application/pdf", "x".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "cert.pdf", "application/pdf", TestFiles.content("cert.pdf", "x")))
 			.header(HttpHeaders.AUTHORIZATION, ergoQuality.bearer())).andExpect(status().isOk());
 
 		String supplierView = call(get("/api/quality/ncrs/{id}", id), supplierXQuality, null)
@@ -905,7 +907,7 @@ class NcrTests {
 			.getContentAsString();
 		long capaActionId = ((Number) JsonPath.read(withCapa, "$.capaActions[0].id")).longValue();
 		mvc.perform(multipart("/api/quality/ncrs/{id}/capa-actions/{capaActionId}/evidence", id, capaActionId)
-			.file(new MockMultipartFile("file", "cert.pdf", "application/pdf", "x".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "cert.pdf", "application/pdf", TestFiles.content("cert.pdf", "x")))
 			.header(HttpHeaders.AUTHORIZATION, ergoQuality.bearer())).andExpect(status().isOk());
 		call(post("/api/quality/ncrs/{id}/submit-for-closure", id), supplierXQuality, updateForm("c", "r", "co", "p"))
 			.andExpect(status().isOk());

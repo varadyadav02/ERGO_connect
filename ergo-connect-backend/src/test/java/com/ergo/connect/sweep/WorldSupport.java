@@ -1,5 +1,7 @@
 package com.ergo.connect.sweep;
 
+
+import com.ergo.connect.TestFiles;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -139,7 +141,7 @@ abstract class WorldSupport extends ProductionPoSupport {
 		long capa = JsonPath.<Number>read(withCapa, "$.capaActions[0].id").longValue();
 		mvc.perform(multipart("/api/quality/ncrs/{id}/capa-actions/{capaActionId}/evidence", ncr, capa)
 			.file(new MockMultipartFile("file", "evidence.pdf", "application/octet-stream",
-					"evidence.pdf".getBytes(StandardCharsets.UTF_8)))
+					TestFiles.content("evidence.pdf", "evidence.pdf")))
 			.header(HttpHeaders.AUTHORIZATION, ergoQuality.bearer())).andExpect(status().isOk());
 		long deviation = id("deviation", call(post("/api/quality/deviations"), ergoQuality, """
 				{"linkedModule": "OFP", "linkedRecordId": %d, "partNumber": "%s", "deviationDescription": "desc",

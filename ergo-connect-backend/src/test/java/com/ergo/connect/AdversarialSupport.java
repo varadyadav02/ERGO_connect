@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -178,7 +177,7 @@ public abstract class AdversarialSupport {
 	}
 
 	protected ResultActions upload(String url, long id, Login user, String name) throws Exception {
-		return upload(url, id, user, name, name.getBytes(StandardCharsets.UTF_8));
+		return upload(url, id, user, name, TestFiles.content(name, name));
 	}
 
 	protected static long idOf(MvcResult result) throws Exception {

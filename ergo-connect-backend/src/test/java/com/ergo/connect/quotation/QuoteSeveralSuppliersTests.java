@@ -1,5 +1,7 @@
 package com.ergo.connect.quotation;
 
+
+import com.ergo.connect.TestFiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
@@ -228,7 +230,7 @@ class QuoteSeveralSuppliersTests extends AdversarialSupport {
 	private long partFile(long rfq, long item, String name) throws Exception {
 		Login uploader = buyer;
 		String json = mvc.perform(multipart("/api/rfqs/{id}/items/{i}/files", rfq, item).param("kind", "DRAWING_2D")
-			.file(new MockMultipartFile("files", name, "application/octet-stream", name.getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("files", name, "application/octet-stream", TestFiles.content(name, name)))
 			.header(HttpHeaders.AUTHORIZATION, uploader.bearer())).andReturn().getResponse().getContentAsString();
 		return JsonPath.<Number>read(json, "$[0].id").longValue();
 	}

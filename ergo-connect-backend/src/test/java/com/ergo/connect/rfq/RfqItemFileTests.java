@@ -1,5 +1,7 @@
 package com.ergo.connect.rfq;
 
+
+import com.ergo.connect.TestFiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
@@ -99,7 +101,7 @@ class RfqItemFileTests {
 		long doc = jdbc.queryForObject("SELECT document_id FROM rfq_item_files WHERE rfq_item_id = ? LIMIT 1", Long.class, part);
 		call(get("/api/rfqs/{id}/documents/{d}/content", rfq, doc), otherBuyer, null).andExpect(status().isNotFound());
 		call(get("/api/rfqs/{id}/documents/{d}/content", rfq, doc), buyer, null).andExpect(status().isOk())
-			.andExpect(content().bytes("a.pdf content".getBytes(StandardCharsets.UTF_8)));
+			.andExpect(content().bytes(TestFiles.content("a.pdf", "a.pdf content")));
 	}
 
 	@Test
@@ -218,7 +220,7 @@ class RfqItemFileTests {
 		call(post("/api/rfqs/{id}/start-review", rfq), ergoRfq, null).andExpect(status().isOk());
 		for (Login who : List.of(ergoRfq, users.login(users.company("ERGO"), "ERGO_ADMIN"))) {
 			mvc.perform(multipart("/api/documents/{id}/replace", doc)
-				.file(new MockMultipartFile("file", "ergo-v2.pdf", "application/pdf", "v2".getBytes(StandardCharsets.UTF_8)))
+				.file(new MockMultipartFile("file", "ergo-v2.pdf", "application/pdf", TestFiles.content("ergo-v2.pdf", "v2")))
 				.header(HttpHeaders.AUTHORIZATION, who.bearer())).andExpect(status().isConflict());
 		}
 		call(get("/api/rfqs/{id}", rfq), buyer, null).andExpect(jsonPath("$.items[0].files", hasSize(1)))
@@ -237,7 +239,7 @@ class RfqItemFileTests {
 
 		// the customer replaces v1 in the Document Library: the slot shows the new version only, and it cannot be erased
 		mvc.perform(multipart("/api/documents/{id}/replace", doc)
-			.file(new MockMultipartFile("file", "v2.pdf", "application/pdf", "v2".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "v2.pdf", "application/pdf", TestFiles.content("v2.pdf", "v2")))
 			.header(HttpHeaders.AUTHORIZATION, buyer.bearer())).andExpect(status().isOk());
 		call(get("/api/rfqs/{id}", rfq), buyer, null)
 			.andExpect(jsonPath("$.items[0].files", hasSize(1)))
@@ -286,7 +288,7 @@ class RfqItemFileTests {
 			.param("kind", kind);
 		for (String name : names) {
 			request.file(new MockMultipartFile("files", name, "application/octet-stream",
-					(name.toLowerCase() + " content").getBytes(StandardCharsets.UTF_8)));
+					TestFiles.content(name, (name.toLowerCase() + " content"))));
 		}
 		return mvc.perform(request.header(HttpHeaders.AUTHORIZATION, user.bearer()));
 	}

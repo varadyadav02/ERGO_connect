@@ -1,5 +1,7 @@
 package com.ergo.connect.admin;
 
+
+import com.ergo.connect.TestFiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasSize;
@@ -137,7 +139,7 @@ class StrictSwitchSideChannelTests {
 		call(post("/api/comments/{id}/escalate", comment), ergoRfq, "{}").andExpect(status().isConflict());
 		call(post("/api/comments/{id}/resolve", comment), buyer, "{}").andExpect(status().isConflict());
 		mvc.perform(multipart("/api/comments/{id}/attachments", comment)
-			.file(new MockMultipartFile("file", "note.pdf", "application/pdf", "x".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "note.pdf", "application/pdf", TestFiles.content("note.pdf", "x")))
 			.header(HttpHeaders.AUTHORIZATION, buyer.bearer())).andExpect(status().isConflict());
 		assertThat(count("SELECT count(*) FROM comments WHERE linked_module = 'rfq' AND linked_record_id = ?", rfq)).isEqualTo(1);
 		assertThat(jdbc.queryForObject("SELECT comment_text FROM comments WHERE comment_id = ?", String.class, comment))
@@ -178,7 +180,7 @@ class StrictSwitchSideChannelTests {
 		call(post("/api/documents/{id}/reject", doc), admin, "{\"reason\": \"no\"}").andExpect(status().isConflict());
 		call(patch("/api/documents/{id}", doc), buyer, "{\"visibility\": \"CUSTOMER\"}").andExpect(status().isConflict());
 		mvc.perform(multipart("/api/documents/{id}/replace", doc)
-			.file(new MockMultipartFile("file", "drawing_v2.pdf", "application/pdf", "v2".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "drawing_v2.pdf", "application/pdf", TestFiles.content("drawing_v2.pdf", "v2")))
 			.header(HttpHeaders.AUTHORIZATION, buyer.bearer())).andExpect(status().isConflict());
 		assertThat(jdbc.queryForObject("SELECT lock_status || '/' || approval_status FROM documents WHERE document_id = ?",
 				String.class, doc)).isEqualTo("UNLOCKED/PENDING");
@@ -451,7 +453,7 @@ class StrictSwitchSideChannelTests {
 
 	private void upload(String url, long id, Login user, String name) throws Exception {
 		mvc.perform(multipart(url, id)
-			.file(new MockMultipartFile("file", name, "application/octet-stream", name.getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", name, "application/octet-stream", TestFiles.content(name, name)))
 			.header(HttpHeaders.AUTHORIZATION, user.bearer())).andExpect(status().isCreated());
 	}
 

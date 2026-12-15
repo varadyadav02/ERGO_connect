@@ -1,5 +1,7 @@
 package com.ergo.connect.ofp;
 
+
+import com.ergo.connect.TestFiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
@@ -804,7 +806,7 @@ class OfpTests {
 		call(put("/api/ofp/shipments/{id}", 999_999L), customerOfp, shipmentForm("DISPATCHED"))
 			.andExpect(status().isForbidden());
 		mvc.perform(multipart("/api/ofp/shipments/{id}/pod", 999_999L)
-			.file(new MockMultipartFile("file", "pod.pdf", "application/pdf", "x".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "pod.pdf", "application/pdf", TestFiles.content("pod.pdf", "x")))
 			.header(HttpHeaders.AUTHORIZATION, customerOfp.bearer()))
 			.andExpect(status().isForbidden());
 		call(post("/api/ofp/orders/{id}/dispatch", orderId), customerOfp, "{}").andExpect(status().isForbidden());
@@ -837,7 +839,7 @@ class OfpTests {
 		call(put("/api/ofp/shipments/{id}", shipmentId), supplierOfp, shipmentForm("IN_TRANSIT"))
 			.andExpect(status().isForbidden());
 		mvc.perform(multipart("/api/ofp/shipments/{id}/pod", shipmentId)
-			.file(new MockMultipartFile("file", "pod.pdf", "application/pdf", "x".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "pod.pdf", "application/pdf", TestFiles.content("pod.pdf", "x")))
 			.header(HttpHeaders.AUTHORIZATION, supplierOfp.bearer()))
 			.andExpect(status().isForbidden());
 		mvc.perform(get("/api/ofp/shipments/{id}/pod", shipmentId).header(HttpHeaders.AUTHORIZATION, supplierOfp.bearer()))
@@ -906,7 +908,7 @@ class OfpTests {
 
 		mvc.perform(multipart("/api/ofp/shipments/{id}/pod", shipmentId)
 			.file(new MockMultipartFile("file", "pod.pdf", "application/pdf",
-					"pod content".getBytes(StandardCharsets.UTF_8)))
+					TestFiles.content("pod.pdf", "pod content")))
 			.header(HttpHeaders.AUTHORIZATION, ergoOfp.bearer()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.shipments[0].podFileName").value("pod.pdf"));
@@ -934,7 +936,7 @@ class OfpTests {
 
 		mvc.perform(multipart("/api/ofp/shipments/{id}/pod", shipmentId)
 			.file(new MockMultipartFile("file", distinctiveName, "application/pdf",
-					"pod content".getBytes(StandardCharsets.UTF_8)))
+					TestFiles.content(distinctiveName, "pod content")))
 			.header(HttpHeaders.AUTHORIZATION, ergoOfp.bearer()))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.shipments[0].podFileName").value(distinctiveName))
@@ -1005,7 +1007,7 @@ class OfpTests {
 
 		// advance the order itself to Delivered (M2: a shipment can't be marked further along than its order)
 		mvc.perform(multipart("/api/ofp/shipments/{id}/pod", shipmentId)
-			.file(new MockMultipartFile("file", "pod.pdf", "application/pdf", "x".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "pod.pdf", "application/pdf", TestFiles.content("pod.pdf", "x")))
 			.header(HttpHeaders.AUTHORIZATION, ergoOfp.bearer())).andExpect(status().isOk());
 		call(post("/api/ofp/orders/{id}/in-transit", orderId), ergoOfp, "{}").andExpect(status().isOk());
 		call(post("/api/ofp/orders/{id}/delivered", orderId), ergoOfp, "{}").andExpect(status().isOk());
@@ -1064,7 +1066,7 @@ class OfpTests {
 			.getContentAsString();
 		long shipmentId = ((Number) JsonPath.read(withShipment, "$.shipments[0].id")).longValue();
 		mvc.perform(multipart("/api/ofp/shipments/{id}/pod", shipmentId)
-			.file(new MockMultipartFile("file", "pod.pdf", "application/pdf", "x".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "pod.pdf", "application/pdf", TestFiles.content("pod.pdf", "x")))
 			.header(HttpHeaders.AUTHORIZATION, ergoOfp.bearer())).andExpect(status().isOk());
 		call(post("/api/ofp/orders/{id}/in-transit", orderId), ergoOfp, "{}").andExpect(status().isOk());
 		call(post("/api/ofp/orders/{id}/delivered", orderId), ergoOfp, "{}").andExpect(status().isOk());
@@ -1074,7 +1076,7 @@ class OfpTests {
 		call(put("/api/ofp/shipments/{id}", shipmentId), ergoOfp, shipmentForm("DELIVERED"))
 			.andExpect(status().isConflict());
 		mvc.perform(multipart("/api/ofp/shipments/{id}/pod", shipmentId)
-			.file(new MockMultipartFile("file", "pod2.pdf", "application/pdf", "y".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "pod2.pdf", "application/pdf", TestFiles.content("pod2.pdf", "y")))
 			.header(HttpHeaders.AUTHORIZATION, ergoOfp.bearer()))
 			.andExpect(status().isConflict());
 		call(post("/api/ofp/orders/{id}/hold", orderId), ergoOfp, "{\"comment\": \"x\"}")
@@ -1107,7 +1109,7 @@ class OfpTests {
 			.isEqualTo(1);
 
 		mvc.perform(multipart("/api/ofp/shipments/{id}/pod", shipmentId)
-			.file(new MockMultipartFile("file", "pod.pdf", "application/pdf", "x".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "pod.pdf", "application/pdf", TestFiles.content("pod.pdf", "x")))
 			.header(HttpHeaders.AUTHORIZATION, ergoOfp.bearer())).andExpect(status().isOk());
 		assertThat(jdbc.queryForObject("""
 				SELECT count(*) FROM audit_logs WHERE entity_name = 'Shipment' AND record_id = ?

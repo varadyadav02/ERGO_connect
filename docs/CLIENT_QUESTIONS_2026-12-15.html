@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ERGO Connect - Two Questions for ERGO (15 Dec 2026)</title>
+<style>
+  @page { size: A4; margin: 12mm 14mm 10mm; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 9.6pt; line-height: 1.42; color: #1f2937; margin: 0; }
+  p { margin: 0 0 5px; }
+  b { color: #111827; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #0f3d6e; padding-bottom: 6px; margin-bottom: 10px; }
+  .kicker { font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: #2563a8; font-weight: 600; }
+  h1 { font-size: 18pt; line-height: 1.15; margin: 2px 0 0; color: #0f3d6e; }
+  .meta { text-align: right; font-size: 8.4pt; color: #4b5563; line-height: 1.5; }
+  .intro { margin-bottom: 8px; }
+  .q { border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px 9px; margin-bottom: 12px; }
+  .q h2 { font-size: 11pt; color: #0f3d6e; margin: 0 0 6px; }
+  .q h2 .num { display: inline-block; width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 50%; background: #0f3d6e; color: #fff; font-size: 9pt; margin-right: 6px; }
+  .lbl { font-size: 7.8pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #2563a8; margin: 6px 0 2px; }
+  .ask { background: #eff6ff; border-left: 4px solid #0f3d6e; padding: 5px 10px; border-radius: 0 5px 5px 0; font-weight: 600; margin: 6px 0; }
+  .opt { display: flex; gap: 8px; align-items: flex-start; padding: 4px 6px; border-radius: 4px; }
+  .opt + .opt { margin-top: 2px; }
+  .box { flex: 0 0 13px; height: 13px; border: 1.5px solid #374151; border-radius: 2px; margin-top: 2px; }
+  .opt.rec { background: #f0fdf4; }
+  .tag { display: inline-block; background: #166534; color: #fff; border-radius: 3px; padding: 0 5px; font-size: 7.4pt; font-weight: 600; margin-left: 4px; }
+  .lines { margin-top: 6px; color: #6b7280; font-size: 8.4pt; }
+  .lines span { display: block; border-bottom: 1px solid #9ca3af; height: 17px; }
+  .foot { margin-top: 10px; padding-top: 4px; border-top: 1px solid #e5e7eb; font-size: 7.8pt; color: #6b7280; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div>
+    <div class="kicker">ERGO Connect &middot; Questions for ERGO</div>
+    <h1>Two questions from testing</h1>
+  </div>
+  <div class="meta">15 December 2026<br>Please tick one box per question</div>
+</div>
+
+<p class="intro">While testing the platform end to end, we found two points where the software works, but the right behaviour
+depends on how ERGO wants to work. Please tick one option for each, or write your own answer below it.
+We have marked the option we suggest.</p>
+
+<div class="q">
+  <h2><span class="num">1</span>Who at ERGO may see the contact details of customer and supplier users?</h2>
+  <p class="lbl">How it works today</p>
+  <p>Every ERGO login (RFQ, KAM, Quality, NPD, OFP, Management and Admin) can open the user list and see each customer
+  and supplier user's <b>email, mobile number, roles and last login</b>.</p>
+  <div class="ask">Should ERGO Quality, NPD and OFP staff see these contact details?</div>
+  <div class="opt rec"><div class="box"></div><div><b>Yes, keep it as it is.</b> All ERGO staff see external users' contact
+  details. Quality and NPD staff often need to call or email supplier people directly.<span class="tag">Suggested</span></div></div>
+  <div class="opt"><div class="box"></div><div><b>No, limit it.</b> Only RFQ, KAM, Management and Admin see external users'
+  contact details. Quality, NPD and OFP staff see names only.</div></div>
+  <div class="lines">Other / comments:<span></span></div>
+</div>
+
+<div class="q">
+  <h2><span class="num">2</span>How should "delivered on time" be measured for a supplier?</h2>
+  <p class="lbl">How it works today</p>
+  <p>A supplier's <b>on-time %</b> and the <b>"orders at risk"</b> list compare the dispatch with a
+  <b>committed dispatch date</b>. Nothing in the order flow asks anyone to enter that date, so for most orders it is empty.
+  Those orders are not counted at all (the screen shows "&mdash;"), even an order dispatched weeks before its due date.</p>
+  <div class="ask">What should the on-time measure compare against?</div>
+  <div class="opt rec"><div class="box"></div><div><b>Use the order's due date when no committed date was entered.</b>
+  No extra step for anyone; every dispatched order is counted, and a committed date, when given, still takes priority.
+  <span class="tag">Suggested</span></div></div>
+  <div class="opt"><div class="box"></div><div><b>Make the committed dispatch date required.</b> The supplier (or ERGO)
+  must enter it before the order can be marked Dispatch Ready. More accurate, but one more mandatory field on every order.</div></div>
+  <div class="lines">Other / comments:<span></span></div>
+</div>
+
+<div class="foot">ERGO Connect &middot; Questions from the December 2026 test campaign. Neither point blocks daily use;
+the answers decide small changes that we will make in the next release.</div>
+
+</body>
+</html>

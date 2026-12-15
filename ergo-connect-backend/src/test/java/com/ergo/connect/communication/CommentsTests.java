@@ -1,5 +1,7 @@
 package com.ergo.connect.communication;
 
+
+import com.ergo.connect.TestFiles;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
@@ -433,7 +435,7 @@ class CommentsTests {
 
 		// a new version is allowed while the comment is editable ... and blocked once someone replies
 		mvc.perform(multipart("/api/documents/{id}/replace", docId)
-			.file(new MockMultipartFile("file", "spec-v2.pdf", "application/octet-stream", "v2".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "spec-v2.pdf", "application/octet-stream", TestFiles.content("spec-v2.pdf", "v2")))
 			.header(HttpHeaders.AUTHORIZATION, buyerA.bearer())).andExpect(status().isOk());
 		call(post("/api/comments"), ergoRfq, body("rfq", rfqId, null, "got it", id)).andExpect(status().isCreated());
 		attach(id, buyerA, "late.pdf").andExpect(status().isConflict());
@@ -542,7 +544,7 @@ class CommentsTests {
 		long v1 = ((Number) JsonPath.read(attach(id, buyerA, "a.pdf").andReturn().getResponse()
 			.getContentAsString(), "$.attachments[0].id")).longValue();
 		mvc.perform(multipart("/api/documents/{id}/replace", v1)
-			.file(new MockMultipartFile("file", "a-v2.pdf", "application/octet-stream", "v2".getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", "a-v2.pdf", "application/octet-stream", TestFiles.content("a-v2.pdf", "v2")))
 			.header(HttpHeaders.AUTHORIZATION, buyerA.bearer())).andExpect(status().isOk());
 		call(get("/api/comments?linkedModule=rfq&linkedRecordId=" + rfqId), buyerA, null)
 			.andExpect(jsonPath("$[0].attachments", hasSize(1)))
@@ -588,7 +590,7 @@ class CommentsTests {
 
 	private ResultActions attach(long commentId, Login user, String name) throws Exception {
 		return mvc.perform(multipart("/api/comments/{id}/attachments", commentId)
-			.file(new MockMultipartFile("file", name, "application/octet-stream", name.getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", name, "application/octet-stream", TestFiles.content(name, name)))
 			.header(HttpHeaders.AUTHORIZATION, user.bearer()));
 	}
 

@@ -1,5 +1,7 @@
 package com.ergo.connect.rfq;
 
+
+import com.ergo.connect.TestFiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
@@ -289,7 +291,7 @@ class RfqTests {
 			.header(HttpHeaders.AUTHORIZATION, buyerA.bearer()))
 			.andExpect(status().isOk())
 			.andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("attachment")))
-			.andExpect(content().bytes("drawing.pdf content".getBytes(StandardCharsets.UTF_8)));
+			.andExpect(content().bytes(TestFiles.content("drawing.pdf", "drawing.pdf content")));
 		mvc.perform(get("/api/rfqs/{id}/documents", id).header(HttpHeaders.AUTHORIZATION, buyerB.bearer()))
 			.andExpect(status().isNotFound());
 
@@ -370,7 +372,7 @@ class RfqTests {
 	private ResultActions upload(Login user, long id, String name, String visibility) throws Exception {
 		var request = multipart("/api/rfqs/{id}/documents", id)
 			.file(new MockMultipartFile("file", name, "application/octet-stream",
-					(name + " content").getBytes(StandardCharsets.UTF_8)))
+					TestFiles.content(name, (name + " content"))))
 			.header(HttpHeaders.AUTHORIZATION, user.bearer());
 		if (visibility != null) {
 			request.param("visibility", visibility);

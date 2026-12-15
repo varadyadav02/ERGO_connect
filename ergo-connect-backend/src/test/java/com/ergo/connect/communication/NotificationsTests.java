@@ -1,5 +1,7 @@
 package com.ergo.connect.communication;
 
+
+import com.ergo.connect.TestFiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
@@ -471,7 +473,7 @@ class NotificationsTests {
 		long orderId = jdbc.queryForObject("SELECT order_id FROM shipments WHERE shipment_id = ?", Long.class, shipmentId);
 		var upload = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart("/api/ofp/shipments/{id}/pod", shipmentId)
 			.file(new org.springframework.mock.web.MockMultipartFile("file", "pod.pdf", "application/octet-stream",
-					"pod".getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+					TestFiles.content("pod.pdf", "pod")))
 			.header(HttpHeaders.AUTHORIZATION, ergoOfp.bearer());
 		mvc.perform(upload).andExpect(status().isOk());
 		assertLatest(ergoAdmin, "Document uploaded", "DOCUMENT_UPLOADED",
@@ -672,7 +674,7 @@ class NotificationsTests {
 	private void upload(String url, long id, Login user, String name, String visibility) throws Exception {
 		var request = org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart(url, id)
 			.file(new org.springframework.mock.web.MockMultipartFile("file", name, "application/octet-stream",
-					name.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+					TestFiles.content(name, name)))
 			.header(HttpHeaders.AUTHORIZATION, user.bearer());
 		if (visibility != null) {
 			request.param("visibility", visibility);

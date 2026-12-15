@@ -4,6 +4,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -71,6 +72,24 @@ public class DocumentStore {
 			Map.entry("doc", "application/msword"), Map.entry("txt", "text/plain"),
 			Map.entry("zip", "application/zip"));
 
+	private static final byte[] PDF = { '%', 'P', 'D', 'F', '-' };
+
+	private static final byte[] JPEG = { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF };
+
+	private static final byte[] ZIP = { 'P', 'K', 3, 4 };
+
+	/** A password-protected docx or xlsx is an OLE2 container, like the old doc and xls. */
+	private static final byte[] OLE2 = { (byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1 };
+
+	/**
+	 * DT-006: the types with a fixed signature must start with it, so a program or a web page renamed to .pdf is refused.
+	 * CAD (dwg, step, stl...), text and the old Office types have no signature to rely on and are judged by the name only.
+	 */
+	private static final Map<String, List<byte[]>> SIGNATURES = Map.of("pdf", List.of(PDF),
+			"png", List.of(new byte[] { (byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n' }), "jpg", List.of(JPEG),
+			"jpeg", List.of(JPEG), "zip", List.of(ZIP, new byte[] { 'P', 'K', 5, 6 }), "docx", List.of(ZIP, OLE2),
+			"xlsx", List.of(ZIP, OLE2));
+
 	private static final String MODULE = "documents";
 
 	private static final Logger log = LoggerFactory.getLogger(DocumentStore.class);
@@ -122,6 +141,12 @@ public class DocumentStore {
 			log.error("Malware scan failed, rejecting upload (fail closed): module={} recordId={} file={} - {}", module,
 					recordId, name, e.getMessage());
 			throw ApiException.serviceUnavailable("Malware scanning is temporarily unavailable - please try again shortly");
+		}
+		if (!contentMatches(extension, content)) {
+			log.warn("Rejected upload whose content is not .{}: module={} recordId={} file={} user={}", extension, module,
+					recordId, name, me.userId());
+			throw ApiException.unprocessable("The content of " + name + " is not a ." + extension
+					+ " file, so it was not saved. Check that the file was saved in that format, not only renamed");
 		}
 		Long id = jdbc.queryForObject("""
 				INSERT INTO documents (linked_module, linked_record_id, file_name, content_type, file_size, sha256,
@@ -215,6 +240,23 @@ public class DocumentStore {
 		Integer count = jdbc.queryForObject("SELECT count(*) FROM documents WHERE supersedes_document_id = ?",
 				Integer.class, documentId);
 		return count != null && count > 0;
+	}
+
+	/** PDF readers accept the header anywhere in the first 1024 bytes; the other signatures must be at the start. */
+	static boolean contentMatches(String extension, byte[] content) {
+		List<byte[]> signatures = SIGNATURES.get(extension);
+		if (signatures == null) {
+			return true;
+		}
+		int starts = "pdf".equals(extension) ? 1024 : 1;
+		for (byte[] s : signatures) {
+			for (int at = 0; at < starts && at + s.length <= content.length; at++) {
+				if (Arrays.equals(content, at, at + s.length, s, 0, s.length)) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/** Keeps only the file name part and characters that are safe in a download header. */

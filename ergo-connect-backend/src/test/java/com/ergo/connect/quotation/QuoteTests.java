@@ -1,5 +1,7 @@
 package com.ergo.connect.quotation;
 
+
+import com.ergo.connect.TestFiles;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
@@ -483,7 +485,7 @@ class QuoteTests {
 
 	private ResultActions upload(String url, long id, Login user, String name) throws Exception {
 		return mvc.perform(multipart(url, id)
-			.file(new MockMultipartFile("file", name, "application/octet-stream", name.getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", name, "application/octet-stream", TestFiles.content(name, name)))
 			.header(HttpHeaders.AUTHORIZATION, user.bearer()));
 	}
 

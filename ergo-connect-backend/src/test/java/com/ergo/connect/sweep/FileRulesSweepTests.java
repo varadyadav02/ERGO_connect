@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -87,8 +88,8 @@ class FileRulesSweepTests extends WorldSupport {
 		}
 
 		// the same file twice: both accepted, two documents, no failure
-		int first = upload(rfq, "twice.pdf", bytes("%PDF same"));
-		int second = upload(rfq, "twice.pdf", bytes("%PDF same"));
+		int first = upload(rfq, "twice.pdf", bytes("%PDF-1.4 same"));
+		int second = upload(rfq, "twice.pdf", bytes("%PDF-1.4 same"));
 		assertThat(first).isIn(200, 201);
 		assertThat(second).as("the same file again").isIn(200, 201);
 		assertThat(jdbc.queryForObject("SELECT count(*) FROM documents WHERE linked_module = 'rfq' AND linked_record_id = ? AND file_name = 'twice.pdf'",
@@ -124,15 +125,76 @@ class FileRulesSweepTests extends WorldSupport {
 		assertThat(problems).as("upload rules that did not hold").isEmpty();
 	}
 
+	private static byte[] bytes(int... values) {
+		byte[] b = new byte[values.length];
+		for (int i = 0; i < values.length; i++) {
+			b[i] = (byte) values[i];
+		}
+		return b;
+	}
+
+	private static byte[] join(byte[] a, byte[] b) {
+		byte[] all = Arrays.copyOf(a, a.length + b.length);
+		System.arraycopy(b, 0, all, a.length, b.length);
+		return all;
+	}
+
 	/**
-	 * Known gap, kept as a test so it cannot change unnoticed (finding DT-006): the type is taken from the name only, so
-	 * a program renamed to .pdf is stored. Malware scanning is off by client decision; the file is served only as a
-	 * download. If a content check is added, change this to expect a refusal.
+	 * DT-006: a type with a fixed signature (pdf, png, jpg, zip, docx, xlsx) must start with it, so a program or a web
+	 * page renamed to one of them is refused and nothing is stored. Types without a reliable signature (CAD, text, the
+	 * old Office formats) are still judged by the name only: the last case pins that known limit.
 	 */
 	@Test
-	void aFileWhoseContentDoesNotMatchItsExtensionIsCurrentlyStored() throws Exception {
+	void aFileWhoseContentDoesNotMatchItsExtensionIsRefused() throws Exception {
 		long rfq = reviewedRfq(buyer, "MISMATCH-" + System.nanoTime());
-		assertThat(upload(rfq, "drawing.pdf", bytes("MZ\u0090\u0000 this is a Windows program"))).isIn(200, 201);
+		byte[] exe = bytes("MZ\u0090\u0000 this is a Windows program");
+		byte[] png = bytes(0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 0, 0);
+		byte[] jpg = bytes(0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10);
+		byte[] zip = bytes('P', 'K', 3, 4, 20, 0);
+		byte[] ole2 = bytes(0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, 0);
+		List<String> problems = new ArrayList<>();
+
+		long before = jdbc.queryForObject("SELECT count(*) FROM documents", Long.class);
+		record Case(String name, byte[] content) {
+		}
+		for (Case c : List.of(new Case("drawing.pdf", exe), new Case("DRAWING.PDF", exe),
+				new Case("page.pdf", bytes("<html><script>alert(1)</script>")), new Case("photo.png", jpg),
+				new Case("photo.jpg", png), new Case("photo.jpeg", exe), new Case("parts.zip", exe),
+				new Case("costing.xlsx", exe), new Case("letter.docx", bytes("plain text")),
+				new Case("late-header.pdf", join(new byte[1024], bytes("%PDF-1.4"))), new Case("short.pdf", bytes("%PDF")))) {
+			int status = upload(rfq, c.name(), c.content());
+			if (status != 422) {
+				problems.add(c.name() + " with the wrong content answered " + status + " instead of 422");
+			}
+		}
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM documents", Long.class)).as("nothing stored by the refusals")
+			.isEqualTo(before);
+
+		for (Case c : List.of(new Case("drawing.pdf", bytes("%PDF-1.7 real")), new Case("DRAWING.PDF", bytes("%PDF-1.4")),
+				new Case("junk-before-header.pdf", join(new byte[1023], bytes("%PDF-1.4"))), new Case("photo.png", png),
+				new Case("photo.jpg", jpg), new Case("photo.jpeg", jpg), new Case("parts.zip", zip),
+				new Case("empty.zip", bytes('P', 'K', 5, 6, 0, 0)), new Case("costing.xlsx", zip),
+				new Case("letter.docx", zip), new Case("protected.xlsx", ole2), new Case("protected.docx", ole2),
+				new Case("model.step", exe))) {
+			int status = upload(rfq, c.name(), c.content());
+			if (status != 200 && status != 201) {
+				problems.add(c.name() + " with matching content answered " + status + " instead of being stored");
+			}
+		}
+		assertThat(problems).as("content checks that did not hold").isEmpty();
+
+		// a real signature with a web page behind it passes the check, so the download rules still have to protect
+		assertThat(upload(rfq, "polyglot.pdf", bytes("%PDF-1.4\n<html><script>alert(1)</script></html>"))).isIn(200, 201);
+		long polyglot = jdbc.queryForObject("""
+				SELECT max(document_id) FROM documents WHERE linked_module = 'rfq' AND linked_record_id = ? AND file_name = 'polyglot.pdf'""",
+				Long.class, rfq);
+		var response = mvc.perform(get("/api/documents/{id}/content", polyglot).header(HttpHeaders.AUTHORIZATION, ergoRfq.bearer()))
+			.andReturn()
+			.getResponse();
+		assertThat(response.getStatus()).isEqualTo(200);
+		assertThat(response.getContentType()).isEqualTo("application/pdf");
+		assertThat(response.getHeader("Content-Disposition")).startsWith("attachment");
+		assertThat(response.getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
 	}
 
 }

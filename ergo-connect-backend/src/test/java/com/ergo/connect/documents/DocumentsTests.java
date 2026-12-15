@@ -1,5 +1,7 @@
 package com.ergo.connect.documents;
 
+
+import com.ergo.connect.TestFiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
@@ -322,9 +324,9 @@ class DocumentsTests {
 			.andExpect(jsonPath("$.fileName").value("drawing-v1.pdf"))
 			.andExpect(jsonPath("$.versionHistory[*].fileName", contains("drawing-v1.pdf", "drawing-v2.pdf")));
 		call(get("/api/documents/{id}/content", v1), buyerA, null).andExpect(status().isOk())
-			.andExpect(content().bytes("drawing-v1.pdf".getBytes(StandardCharsets.UTF_8)));
+			.andExpect(content().bytes(TestFiles.content("drawing-v1.pdf", "drawing-v1.pdf")));
 		call(get("/api/documents/{id}/content", v2), buyerA, null).andExpect(status().isOk())
-			.andExpect(content().bytes("drawing-v2.pdf".getBytes(StandardCharsets.UTF_8)));
+			.andExpect(content().bytes(TestFiles.content("drawing-v2.pdf", "drawing-v2.pdf")));
 
 		// a document that already has a later version cannot be replaced again, nor hard-deleted
 		replace(v1, buyerA, "drawing-v1b.pdf").andExpect(status().isConflict());
@@ -551,7 +553,7 @@ class DocumentsTests {
 
 		assertThat(documentCount(rfqId)).isEqualTo(1);
 		call(get("/api/documents/{id}/content", v1), buyerA, null).andExpect(status().isOk())
-			.andExpect(content().bytes("drawing-v1.pdf".getBytes(StandardCharsets.UTF_8)));
+			.andExpect(content().bytes(TestFiles.content("drawing-v1.pdf", "drawing-v1.pdf")));
 	}
 
 	@Test
@@ -653,7 +655,7 @@ class DocumentsTests {
 	private ResultActions uploadPod(long shipmentId, Login user) throws Exception {
 		return mvc.perform(multipart("/api/ofp/shipments/{id}/pod", shipmentId)
 			.file(new MockMultipartFile("file", "pod.pdf", "application/octet-stream",
-					"pod.pdf".getBytes(StandardCharsets.UTF_8)))
+					TestFiles.content("pod.pdf", "pod.pdf")))
 			.header(HttpHeaders.AUTHORIZATION, user.bearer()))
 			.andExpect(status().isOk());
 	}
@@ -680,7 +682,7 @@ class DocumentsTests {
 	private ResultActions uploadEvidence(long ncrId, long capaActionId, Login user) throws Exception {
 		return mvc.perform(multipart("/api/quality/ncrs/{id}/capa-actions/{capaActionId}/evidence", ncrId, capaActionId)
 			.file(new MockMultipartFile("file", "evidence.pdf", "application/octet-stream",
-					"evidence.pdf".getBytes(StandardCharsets.UTF_8)))
+					TestFiles.content("evidence.pdf", "evidence.pdf")))
 			.header(HttpHeaders.AUTHORIZATION, user.bearer()))
 			.andExpect(status().isOk());
 	}
@@ -711,7 +713,7 @@ class DocumentsTests {
 
 	private ResultActions upload(String url, long id, Login user, String name) throws Exception {
 		ResultActions result = mvc.perform(multipart(url, id)
-			.file(new MockMultipartFile("file", name, "application/octet-stream", name.getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", name, "application/octet-stream", TestFiles.content(name, name)))
 			.header(HttpHeaders.AUTHORIZATION, user.bearer()));
 		result.andExpect(status().isCreated());
 		return result;
@@ -726,7 +728,7 @@ class DocumentsTests {
 
 	private ResultActions replace(long documentId, Login user, String name) throws Exception {
 		return mvc.perform(multipart("/api/documents/{id}/replace", documentId)
-			.file(new MockMultipartFile("file", name, "application/octet-stream", name.getBytes(StandardCharsets.UTF_8)))
+			.file(new MockMultipartFile("file", name, "application/octet-stream", TestFiles.content(name, name)))
 			.header(HttpHeaders.AUTHORIZATION, user.bearer()));
 	}
 

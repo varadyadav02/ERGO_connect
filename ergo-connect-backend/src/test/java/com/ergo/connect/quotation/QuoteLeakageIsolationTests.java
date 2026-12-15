@@ -1,5 +1,7 @@
 package com.ergo.connect.quotation;
 
+
+import com.ergo.connect.TestFiles;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -76,7 +78,7 @@ class QuoteLeakageIsolationTests extends AdversarialSupport {
 		call(put("/api/rfqs/{id}/internal-notes", rfq), ergoRfq, "{\"internalNotes\": \"SECRET-INTERNAL-NOTE\"}")
 			.andExpect(status().isOk());
 		List<Long> p = parts(rfq);
-		long customerDoc = idOf(upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "customer-drawing.pdf", "c".getBytes(StandardCharsets.UTF_8), "visibility", "CUSTOMER").andReturn());
+		long customerDoc = idOf(upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "customer-drawing.pdf", TestFiles.content("customer-drawing.pdf", "c"), "visibility", "CUSTOMER").andReturn());
 		long internalDoc = idOf(upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "costing-internal.xlsx").andReturn());
 		long sharedDoc = idOf(upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "shared-drawing.pdf").andReturn());
 		call(put("/api/rfqs/{id}/documents/{doc}/visibility", rfq, sharedDoc), ergoRfq,
@@ -346,13 +348,13 @@ class QuoteLeakageIsolationTests extends AdversarialSupport {
 		assertThat(jdbc.queryForObject("SELECT visibility FROM documents WHERE document_id = ?", String.class, doc)).isEqualTo("INTERNAL");
 		assertThat(count("SELECT count(*) FROM rfq_document_parts WHERE document_id = ?", doc)).isZero();
 		// an upload that asks for supplier visibility without parts is refused and stores nothing
-		upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "d2.pdf", "d2".getBytes(StandardCharsets.UTF_8), "visibility", "SUPPLIER")
+		upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "d2.pdf", TestFiles.content("d2.pdf", "d2"), "visibility", "SUPPLIER")
 			.andExpect(status().isUnprocessableContent());
-		upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "d3.pdf", "d3".getBytes(StandardCharsets.UTF_8), "visibility", "ALL", "itemIds", String.valueOf(foreignPart))
+		upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "d3.pdf", TestFiles.content("d3.pdf", "d3"), "visibility", "ALL", "itemIds", String.valueOf(foreignPart))
 			.andExpect(status().isUnprocessableContent());
 		assertThat(count("SELECT count(*) FROM documents WHERE linked_module = 'rfq' AND linked_record_id = ?", rfq)).isEqualTo((int) before);
 		// a customer cannot upload once the RFQ is submitted (read-only until ERGO asks for a clarification)
-		upload("/api/rfqs/{id}/documents", rfq, buyer, "mine.pdf", "m".getBytes(StandardCharsets.UTF_8), "visibility", "ALL", "itemIds", String.valueOf(p.get(0)))
+		upload("/api/rfqs/{id}/documents", rfq, buyer, "mine.pdf", TestFiles.content("mine.pdf", "m"), "visibility", "ALL", "itemIds", String.valueOf(p.get(0)))
 			.andExpect(status().isConflict());
 
 		call(put("/api/rfqs/{id}/documents/{doc}/visibility", rfq, doc), ergoRfq,
@@ -399,7 +401,7 @@ class QuoteLeakageIsolationTests extends AdversarialSupport {
 	void aFileMadeVisibleToSuppliersInTheLibraryWithoutPartsFailsClosedAndTheVisibilityFilterIsNotBypassedByPartRows() throws Exception {
 		long rfq = reviewedRfq("PN-1", "PN-2");
 		List<Long> p = parts(rfq);
-		long customerFile = idOf(upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "cust.pdf", "c".getBytes(StandardCharsets.UTF_8), "visibility", "CUSTOMER").andReturn());
+		long customerFile = idOf(upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "cust.pdf", TestFiles.content("cust.pdf", "c"), "visibility", "CUSTOMER").andReturn());
 		long ergoFile = idOf(upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "ergo.pdf").andReturn());
 		long internal = idOf(upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "internal.pdf").andReturn());
 		long shared = idOf(upload("/api/rfqs/{id}/documents", rfq, ergoRfq, "shared.pdf").andReturn());
